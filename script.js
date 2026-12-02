@@ -651,6 +651,47 @@
     }
   }
 
+  /* ---------- one-stop infrastructure journey: auto-advances through 7 stages ---------- */
+  const ost = $('#ost');
+  if (ost) {
+    const nodes = $$('.ost-node', ost), scenes = $$('.os-scene', ost), texts = $$('.ost-text', ost);
+    const fillEl = $('#ost-fill'), runner = $('#ost-runner'), trackWrap = $('.ost-track-wrap', ost);
+    const N = nodes.length, STEP_MS = 4200;
+    let cur = -1, timer = null, visible = false;
+    function show(i) {
+      cur = i;
+      nodes.forEach((n, k) => { n.classList.toggle('on', k === i); n.classList.toggle('done', k < i); n.setAttribute('aria-selected', k === i); });
+      scenes.forEach((g) => g.classList.remove('on'));
+      void ost.offsetWidth; // restart the scene's animations
+      scenes[i].classList.add('on');
+      texts.forEach((t, k) => t.classList.toggle('on', k === i));
+      const pct = (i / (N - 1)) * 100;
+      fillEl.style.width = pct + '%';
+      runner.style.left = pct + '%';
+      if (trackWrap.scrollWidth > trackWrap.clientWidth) trackWrap.scrollTo({ left: nodes[i].offsetLeft - trackWrap.clientWidth / 2 + 40, behavior: reduced ? 'auto' : 'smooth' });
+    }
+    function schedule(ms) {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (visible) show((cur + 1) % N); schedule(cur === N - 1 ? STEP_MS + 2200 : STEP_MS); }, ms);
+    }
+    nodes.forEach((n, i) => n.addEventListener('click', () => { show(i); if (!reduced) schedule(STEP_MS * 2); }));
+    show(0);
+    if (!reduced) onView(ost, (v) => { const was = visible; visible = v; if (v && !was) { show(cur); schedule(STEP_MS); } }, { threshold: 0.25 });
+    // count-up for the promise strip
+    let counted = false;
+    onView($('.ost-promise', ost), (v) => {
+      if (!v || counted) return;
+      counted = true;
+      $$('.ost-promise b', ost).forEach((b) => {
+        const to = +b.dataset.to;
+        if (reduced || !to) { b.textContent = to; return; }
+        let n = 0;
+        b.textContent = '0';
+        const iv = setInterval(() => { n++; b.textContent = n; if (n >= to) clearInterval(iv); }, 120);
+      });
+    }, { threshold: 0.5 });
+  }
+
   /* ---------- WhatsApp enquiry ----------
      Set your business WhatsApp number here (country code, digits only, e.g. '919876543210').
      While it is empty, the WhatsApp button and contact row stay hidden. */
