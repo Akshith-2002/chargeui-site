@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChargeUI · EV charging for your community</title>
+<title>ChargeUI · EV charging services</title>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -327,6 +327,35 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 .ba .b i { background: #f59e0b; } .ba .f i { background: var(--green); }
 .ba-arrow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--green); font: 800 30px var(--display); box-shadow: 0 0 0 10px rgba(34,197,94,.2); z-index: 2; }
 
+
+/* ---------- services split + highway ---------- */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
+.duo-card { border-radius: 28px; overflow: hidden; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.duo-art { display: block; width: 100%; height: auto; background: linear-gradient(180deg, #102a44, #0b1b2e); }
+.duo-body { padding: 26px 30px 30px; }
+.duo-tag { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(34,197,94,.16); color: var(--mint); font-weight: 700; font-size: 16px; }
+.duo-body h3 { margin-top: 14px; font-size: 30px; }
+.duo-body ul { margin-top: 14px; display: grid; gap: 10px; }
+.duo-body li { position: relative; padding-left: 30px; font-size: 19px; color: var(--text); }
+.duo-body li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green2); font-weight: 800; }
+.road { fill: none; stroke: #fde68a; stroke-width: 4; stroke-dasharray: 26 22; animation: dash .6s linear infinite; }
+.hw-car { animation: hwdrive 4s ease-in-out infinite; }
+@keyframes hwdrive { 0% { transform: translateX(-140px); } 45%, 70% { transform: translateX(380px); } 100% { transform: translateX(700px); } }
+.hw { display: grid; grid-template-columns: 1fr 640px; gap: 56px; align-items: center; height: 100%; }
+.hw-pts { display: grid; gap: 14px; margin-top: 30px; }
+.hw-pts li { padding: 16px 20px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.hw-pts b { display: block; font-family: var(--display); font-size: 21px; } .hw-pts span { display: block; margin-top: 4px; font-size: 17px; color: var(--text); }
+.hw-scene svg { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+.hw-traffic { animation: traffic 3.5s linear infinite; }
+@keyframes traffic { from { transform: translate(0, 0); } to { transform: translate(900px, -60px); } }
+.hw-pull { opacity: 0; }
+.active .hw-pull { animation: pullin 1.6s var(--ease) .6s both; }
+@keyframes pullin { from { opacity: 0; transform: translate(260px, 110px) scale(.8); } to { opacity: 1; transform: none; } }
+.hw-bat { opacity: 0; }
+.active .hw-bat { animation: fade .5s 2s both; }
+.active .hw-fill { animation: batfill 5s ease-out 2.2s both; }
+@keyframes batfill { from { width: 20px; } to { width: 106px; } }
+
 /* overview grid (press O) */
 .deck.overview { transform: none !important; left: 0; top: 0; width: 100vw; height: 100vh; overflow: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px; background: #030b1f; }
 .deck.overview .slide { position: relative; width: 1600px; height: 900px; opacity: 1; visibility: visible; transform: scale(.2); transform-origin: top left; margin: 0 -1280px -720px 0; cursor: pointer; transition: none; border-radius: 30px; }
@@ -401,8 +430,8 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 <section class="slide cover active" data-title="Cover">
   <img class="cover-logo a fade" src="assets/logo.png" alt="ChargeUI">
   <h1 class="a" style="--d:1">EV charging,<br><span class="green">made simple.</span></h1>
-  <p class="lead a" style="--d:2">Smart chargers, fair billing for every resident, and one partner from site survey to switch-on.</p>
-  <div class="cover-tags a" style="--d:3"><span>Smart load sharing</span><span>Pay-per-use billing</span><span>One-stop setup</span></div>
+  <p class="lead a" style="--d:2">Fast charging for highways, smart charging for apartments, and one partner from site survey to switch-on.</p>
+  <div class="cover-tags a" style="--d:3"><span>Highways</span><span>Apartments</span><span>One-stop setup</span></div>
   <svg class="cover-scene a right" style="--d:2" viewBox="0 0 720 420" aria-hidden="true">
     <rect x="0" y="380" width="720" height="40" rx="8" fill="#13283f"/>
     <g><rect x="40" y="70" width="230" height="310" rx="10" fill="#13283f" stroke="#2f4a6b" stroke-width="2"/>
@@ -414,18 +443,18 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
     <path class="flowline" d="M317 380 V400 H437 V380"/>
     <g style="animation: bob 4s ease-in-out infinite"><use href="#ev-car" x="250" y="300" width="180" height="80"/></g>
   </svg>
-  <p class="prep a fade" style="--d:4">Presented to the residents' association · December 2026</p>
+  <p class="prep a fade" style="--d:4">EV charging services · December 2026</p>
 </section>
 
 <!-- 2 CHALLENGES -->
 <section class="slide" data-title="The challenge">
   <img class="brandmark" src="assets/logo.png" alt="">
   <span class="kicker a">The challenge</span>
-  <h2 class="a" style="--d:1">More residents are buying EVs. Most apartments aren't ready.</h2>
+  <h2 class="a" style="--d:1">EVs are arriving fast. Most sites aren't ready to charge them.</h2>
   <ul class="chal">
-    <li class="a" style="--d:2"><div class="ic">⚡</div><h3>Limited sanctioned load</h3><p>Six chargers at full power need 44 kW. Most buildings can't spare that without tripping the main breaker.</p></li>
-    <li class="a" style="--d:3"><div class="ic">₹</div><h3>Who pays for what?</h3><p>Charging on the common meter leads to disputes. Every resident should pay only for their own use.</p></li>
-    <li class="a" style="--d:4"><div class="ic">🛡️</div><h3>Safety and upkeep</h3><p>Faulty chargers, overloads and nobody watching them. Problems are found only when someone complains.</p></li>
+    <li class="a" style="--d:2"><div class="ic">⚡</div><h3>Not enough power</h3><p>Highways need an HT connection and transformer. Apartments have a fixed sanctioned load that chargers can trip.</p></li>
+    <li class="a" style="--d:3"><div class="ic">₹</div><h3>Getting paid fairly</h3><p>Walk-in drivers need to pay in seconds. Residents should pay only for their own use, never the common meter.</p></li>
+    <li class="a" style="--d:4"><div class="ic">🛡️</div><h3>Uptime and safety</h3><p>Unattended chargers fail quietly. On a highway, a dead charger means a stranded driver and lost revenue.</p></li>
     <li class="a" style="--d:5"><div class="ic">📑</div><h3>Too many vendors</h3><p>DISCOM approvals, electricians, civil work, charger suppliers and software, all managed separately.</p></li>
   </ul>
   <div class="answer a pop" style="--d:7">✓ ChargeUI solves all four, with one partner.</div>
@@ -436,11 +465,11 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
   <div class="meet">
     <div>
       <span class="kicker a">Meet ChargeUI</span>
-      <h2 class="a" style="--d:1">Everything your society needs to charge EVs, from one partner.</h2>
+      <h2 class="a" style="--d:1">Everything your site needs to charge EVs, from one partner.</h2>
       <ul class="meet-list">
         <li class="a left" style="--d:3">We build the infrastructure: approvals, electrical, chargers, canopy.</li>
         <li class="a left" style="--d:4">Our software runs it: load sharing, billing, monitoring.</li>
-        <li class="a left" style="--d:5">Residents use one simple app to find, charge and pay.</li>
+        <li class="a left" style="--d:5">Drivers and residents use one simple app to find, charge and pay.</li>
       </ul>
     </div>
     <div class="orbit">
@@ -454,10 +483,81 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
   </div>
 </section>
 
+<!-- TWO SOLUTIONS -->
+<section class="slide" data-title="Two solutions">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">Our services</span>
+  <h2 class="a" style="--d:1">Two kinds of sites. One partner for both.</h2>
+  <div class="duo">
+    <article class="duo-card a left" style="--d:2">
+      <svg class="duo-art" viewBox="0 0 560 230" aria-hidden="true">
+        <rect x="0" y="198" width="560" height="32" fill="#13283f"/>
+        <path class="road" d="M0 214 H560"/>
+        <rect x="300" y="92" width="230" height="16" rx="6" fill="#16a34a"/><rect x="310" y="108" width="8" height="90" fill="#475569"/><rect x="512" y="108" width="8" height="90" fill="#475569"/>
+        <rect x="350" y="128" width="34" height="70" rx="7" class="post"/><circle cx="367" cy="148" r="5" class="led"/>
+        <rect x="440" y="128" width="34" height="70" rx="7" class="post"/><circle cx="457" cy="148" r="5" class="led" style="animation-delay:.6s"/>
+        <text x="415" y="104" font-family="Sora" font-weight="800" font-size="11" fill="#fff" text-anchor="middle">⚡ DC FAST CHARGING</text>
+        <g class="hw-car"><use href="#ev-car" x="0" y="146" width="130" height="58"/></g>
+      </svg>
+      <div class="duo-body"><span class="duo-tag">🛣️ Highways and fuel stations</span><h3>Fast charging for travellers</h3>
+        <ul><li>DC fast chargers, 60 to 120 kW</li><li>HT connection, transformer and DISCOM approvals</li><li>Open to every EV driver: scan, pay by UPI or wallet</li><li>24×7 monitoring and friendly settlements for the site owner</li></ul></div>
+    </article>
+    <article class="duo-card a right" style="--d:3">
+      <svg class="duo-art" viewBox="0 0 560 230" aria-hidden="true">
+        <rect x="0" y="198" width="560" height="32" fill="#13283f"/>
+        <rect x="30" y="20" width="170" height="178" rx="8" fill="#13283f" stroke="#2f4a6b" stroke-width="2"/>
+        <rect x="360" y="60" width="170" height="138" rx="8" fill="#13283f" stroke="#2f4a6b" stroke-width="2"/>
+        <g fill="#fde68a"><rect x="46" y="36" width="24" height="16" rx="2" opacity="0.3"/><rect x="84" y="36" width="24" height="16" rx="2" opacity="1"/><rect x="122" y="36" width="24" height="16" rx="2" opacity="1"/><rect x="160" y="36" width="24" height="16" rx="2" opacity="0.3"/><rect x="46" y="68" width="24" height="16" rx="2" opacity="1"/><rect x="84" y="68" width="24" height="16" rx="2" opacity="1"/><rect x="122" y="68" width="24" height="16" rx="2" opacity="0.3"/><rect x="160" y="68" width="24" height="16" rx="2" opacity="1"/><rect x="46" y="100" width="24" height="16" rx="2" opacity="1"/><rect x="84" y="100" width="24" height="16" rx="2" opacity="0.3"/><rect x="122" y="100" width="24" height="16" rx="2" opacity="1"/><rect x="160" y="100" width="24" height="16" rx="2" opacity="1"/><rect x="46" y="132" width="24" height="16" rx="2" opacity="0.3"/><rect x="84" y="132" width="24" height="16" rx="2" opacity="1"/><rect x="122" y="132" width="24" height="16" rx="2" opacity="1"/><rect x="160" y="132" width="24" height="16" rx="2" opacity="0.3"/><rect x="46" y="164" width="24" height="16" rx="2" opacity="1"/><rect x="84" y="164" width="24" height="16" rx="2" opacity="1"/><rect x="122" y="164" width="24" height="16" rx="2" opacity="0.3"/><rect x="160" y="164" width="24" height="16" rx="2" opacity="1"/><rect x="376" y="76" width="24" height="16" rx="2" opacity="0.3"/><rect x="414" y="76" width="24" height="16" rx="2" opacity="1"/><rect x="452" y="76" width="24" height="16" rx="2" opacity="1"/><rect x="490" y="76" width="24" height="16" rx="2" opacity="0.3"/><rect x="376" y="108" width="24" height="16" rx="2" opacity="1"/><rect x="414" y="108" width="24" height="16" rx="2" opacity="1"/><rect x="452" y="108" width="24" height="16" rx="2" opacity="0.3"/><rect x="490" y="108" width="24" height="16" rx="2" opacity="1"/><rect x="376" y="140" width="24" height="16" rx="2" opacity="1"/><rect x="414" y="140" width="24" height="16" rx="2" opacity="0.3"/><rect x="452" y="140" width="24" height="16" rx="2" opacity="1"/><rect x="490" y="140" width="24" height="16" rx="2" opacity="1"/><rect x="376" y="172" width="24" height="16" rx="2" opacity="0.3"/><rect x="414" y="172" width="24" height="16" rx="2" opacity="1"/><rect x="452" y="172" width="24" height="16" rx="2" opacity="1"/><rect x="490" y="172" width="24" height="16" rx="2" opacity="0.3"/></g>
+        <rect x="236" y="138" width="24" height="60" rx="6" class="post"/><circle cx="248" cy="156" r="4.5" class="led"/>
+        <rect x="300" y="138" width="24" height="60" rx="6" class="post"/><circle cx="312" cy="156" r="4.5" class="led" style="animation-delay:.8s"/>
+        <path class="flowline" d="M248 198 V210 H312 V198" style="stroke-width:3"/>
+      </svg>
+      <div class="duo-body"><span class="duo-tag">🏢 Apartments and gated communities</span><h3>Smart charging for residents</h3>
+        <ul><li>AC chargers in every parking bay</li><li>Smart load sharing within the sanctioned load</li><li>Each resident pays only for their own use</li><li>Monthly reports for the committee</li></ul></div>
+    </article>
+  </div>
+</section>
+
+<!-- HIGHWAY -->
+<section class="slide" data-title="Highway charging">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <div class="hw">
+    <div>
+      <span class="kicker a">For highways</span>
+      <h2 class="a" style="--d:1">A quick stop, a full range, back on the road.</h2>
+      <p class="lead a" style="--d:2">DC fast chargers built for travellers: easy to find in the app, fast to start, and watched around the clock.</p>
+      <ul class="hw-pts">
+        <li class="a left" style="--d:3"><b>About 150 km in 30 minutes</b><span>on a 60 kW charger, typical for most cars</span></li>
+        <li class="a left" style="--d:4"><b>Listed on the map</b><span>live availability and price, so drivers plan their stop</span></li>
+        <li class="a left" style="--d:5"><b>Pay in seconds</b><span>QR scan, UPI or wallet, GST invoice for every session</span></li>
+        <li class="a left" style="--d:6"><b>Revenue you can see</b><span>daily sessions, energy and friendly settlements</span></li>
+      </ul>
+    </div>
+    <div class="hw-scene a right" style="--d:2">
+      <svg viewBox="0 0 640 560" aria-hidden="true">
+        <rect width="640" height="560" rx="28" fill="#0f2238"/>
+        <circle cx="520" cy="90" r="36" fill="#fde68a" opacity=".9"/>
+        <path d="M0 330 L640 300 V560 H0z" fill="#13283f"/>
+        <path d="M0 470 L640 430 V500 L0 548z" fill="#1e293b"/>
+        <path class="road" d="M0 510 L640 466"/>
+        <rect x="150" y="190" width="380" height="22" rx="8" fill="#16a34a"/><rect x="166" y="212" width="10" height="120" fill="#475569"/><rect x="504" y="212" width="10" height="120" fill="#475569"/>
+        <text x="340" y="206" font-family="Sora" font-weight="800" font-size="14" fill="#fff" text-anchor="middle">⚡ CHARGEUI FAST CHARGING</text>
+        <rect x="236" y="244" width="46" height="96" rx="9" class="post"/><rect x="246" y="256" width="26" height="18" rx="3" fill="#14532d"/><circle cx="259" cy="290" r="6" class="led"/>
+        <rect x="400" y="244" width="46" height="96" rx="9" class="post"/><rect x="410" y="256" width="26" height="18" rx="3" fill="#14532d"/><circle cx="423" cy="290" r="6" class="led" style="animation-delay:.5s"/>
+        <g class="hw-pull"><use href="#ev-car" x="260" y="276" width="150" height="66.7"/></g>
+        <g class="hw-traffic"><use href="#ev-car" x="-140" y="455" width="120" height="53"/></g>
+        <g class="hw-bat"><rect x="40" y="40" width="200" height="92" rx="18" fill="#fff"/><text x="60" y="72" font-family="Inter" font-weight="700" font-size="15" fill="#64748b">Battery</text>
+          <rect x="60" y="86" width="140" height="28" rx="6" fill="none" stroke="#0f172a" stroke-width="3"/><rect x="202" y="94" width="6" height="12" rx="2" fill="#0f172a"/>
+          <rect class="hw-fill" x="64" y="90" width="20" height="20" rx="3" fill="#22c55e"/><text class="hw-pct" x="176" y="72" font-family="Sora" font-weight="800" font-size="18" fill="#15803d" text-anchor="end">20%</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
 <!-- 4 LOAD MANAGEMENT -->
 <section class="slide" data-title="Smart load sharing">
   <img class="brandmark" src="assets/logo.png" alt="">
-  <span class="kicker a">Our flagship feature</span>
+  <span class="kicker a">For apartments · our flagship feature</span>
   <h2 class="a" style="--d:1">More chargers on the same connection. No tripping.</h2>
   <div class="lm">
     <div class="lm-copy">
@@ -480,7 +580,7 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 <section class="slide" data-title="How residents charge">
   <div class="flowgrid">
     <div>
-      <span class="kicker a">For residents</span>
+      <span class="kicker a">For every driver</span>
       <h2 class="a" style="--d:1">Charging is as easy as paying by UPI.</h2>
       <ol class="steps" id="steps">
         <li class="a left" style="--d:2"><span class="n">1</span><div><b>Scan the charger</b><span>Point the phone at the QR on the charger.</span></div></li>
@@ -506,11 +606,12 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
   <div class="billgrid">
     <div>
       <span class="kicker a">Fair billing</span>
-      <h2 class="a" style="--d:1">Every resident pays only for what they charge.</h2>
+      <h2 class="a" style="--d:1">Everyone pays only for what they charge.</h2>
       <ul class="points">
         <li class="a left" style="--d:3"><span class="pi">👛</span><span><b>Prepaid wallet per resident.</b> No common-meter bills, no disputes at the AGM.</span></li>
         <li class="a left" style="--d:4"><span class="pi">🧾</span><span><b>GST invoice for every session,</b> with energy used, time and amount.</span></li>
-        <li class="a left" style="--d:5"><span class="pi">🤝</span><span><b>Friendly settlements</b> to the society or operator, with fees shown clearly.</span></li>
+        <li class="a left" style="--d:5"><span class="pi">🤝</span><span><b>Friendly settlements</b> to the society or site owner, with fees shown clearly.</span></li>
+        <li class="a left" style="--d:6"><span class="pi">🛣️</span><span><b>On highways,</b> walk-in drivers pay per session by UPI or wallet. No cash at the site.</span></li>
       </ul>
     </div>
     <div class="bscene a right" style="--d:2">
@@ -533,9 +634,9 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
     <div class="shot a left" style="--d:2"><div class="bb2"><i></i><i></i><i></i></div><img src="assets/dashboard.jpg" alt="ChargeUI dashboard"></div>
     <div class="alerts">
       <div class="alert a right" style="--d:4"><span class="ai" style="background:#ef4444">!</span><div><b>Charger Bay 3 offline</b><span>Detected automatically</span></div><time>10:02</time></div>
-      <div class="alert a right" style="--d:6"><span class="ai" style="background:#f59e0b">🎫</span><div><b>Ticket opened, technician assigned</b><span>Committee notified on WhatsApp</span></div><time>10:03</time></div>
+      <div class="alert a right" style="--d:6"><span class="ai" style="background:#f59e0b">🎫</span><div><b>Ticket opened, technician assigned</b><span>Site owner notified on WhatsApp</span></div><time>10:03</time></div>
       <div class="alert a right" style="--d:8"><span class="ai" style="background:#16a34a">✓</span><div><b>Back online, ticket closed</b><span>Resolved in 44 minutes</span></div><time>10:46</time></div>
-      <div class="alert a right" style="--d:10"><span class="ai" style="background:#0b1b2e">📊</span><div><b>Monthly report for the committee</b><span>Energy, revenue, usage per tower</span></div></div>
+      <div class="alert a right" style="--d:10"><span class="ai" style="background:#0b1b2e">📊</span><div><b>Monthly report for owners and committees</b><span>Energy, revenue and usage per charger</span></div></div>
     </div>
   </div>
 </section>
@@ -545,15 +646,15 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
   <img class="brandmark" src="assets/logo.png" alt="">
   <div class="carbon">
     <div>
-      <span class="kicker a">Cleaner air for your community</span>
-      <h2 class="a" style="--d:1">See the CO₂ your society avoids, every month.</h2>
-      <p class="lead a" style="--d:2">Every charging session replaces petrol. ChargeUI tracks the CO₂ avoided, so the society can share its impact with residents.</p>
-      <div class="tracker a" style="--d:3">🌍 <span><b>Add rooftop solar</b> and EV charging becomes nearly carbon-free. We can help design solar and battery storage for your building too.</span></div>
+      <span class="kicker a">Cleaner air</span>
+      <h2 class="a" style="--d:1">See the CO₂ your chargers avoid, every month.</h2>
+      <p class="lead a" style="--d:2">Every charging session replaces petrol. ChargeUI tracks the CO₂ avoided at each site, so you can share your impact with residents and customers.</p>
+      <div class="tracker a" style="--d:3">🌍 <span><b>Add rooftop solar</b> and EV charging becomes nearly carbon-free. We also design solar and battery storage for your site.</span></div>
       <div class="earth a fade" style="--d:4" id="earth"></div>
     </div>
     <div class="calc a right" style="--d:2">
-      <label>EVs in your society <span class="lv" id="v-evs">25</span><input type="range" id="evs" min="5" max="300" step="5" value="25"></label>
-      <label>Average km per day <span class="lv" id="v-km">35</span><input type="range" id="km" min="10" max="100" step="5" value="35"></label>
+      <label>Charging sessions per day <span class="lv" id="v-evs">40</span><input type="range" id="evs" min="5" max="500" step="5" value="40"></label>
+      <label>Average energy per session (kWh) <span class="lv" id="v-km">20</span><input type="range" id="km" min="5" max="60" step="1" value="20"></label>
       <div class="sol"><button type="button" class="on" data-solar="0">Grid power</button><button type="button" data-solar="1">With rooftop solar</button></div>
       <div class="res">
         <div><b id="r-co2">0</b><span>tonnes of CO₂ avoided per year</span></div>
@@ -562,14 +663,14 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
       </div>
     </div>
   </div>
-  <p class="fine">Estimates. Petrol car 15 km/L at 2.31 kg CO₂ per litre; EV 6.5 km/kWh; Indian grid 0.716 kg CO₂/kWh (CEA); one tree absorbs about 21 kg CO₂ a year.</p>
+  <p class="fine">Estimates. Each kWh drives an EV about 6.5 km; petrol car 15 km/L at 2.31 kg CO₂ per litre; Indian grid 0.716 kg CO₂/kWh (CEA); one tree absorbs about 21 kg CO₂ a year.</p>
 </section>
 
 <!-- 9 ONE-STOP -->
 <section class="slide" data-title="One-stop setup">
   <img class="brandmark" src="assets/logo.png" alt="">
   <span class="kicker a">One-stop solution</span>
-  <h2 class="a" style="--d:1">From empty parking to first charge. We handle every step.</h2>
+  <h2 class="a" style="--d:1">From empty site to first charge. We handle every step.</h2>
   <div class="os-track" id="os">
     <div class="os-line"><i id="os-fill"></i></div>
     <div class="os-step a" style="--d:2"><span class="os-n">1</span><div class="os-ic">🔍</div><b>Site assessment</b><span>Load, transformer and space check</span></div>
@@ -584,7 +685,7 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
     <li class="a pop" style="--d:9"><b>1</b><span>partner for the whole project</span></li>
     <li class="a pop" style="--d:10"><b>7</b><span>stages handled end to end</span></li>
     <li class="a pop" style="--d:11"><b>1</b><span>point of contact, start to handover</span></li>
-    <li class="a pop" style="--d:12"><b>0</b><span>vendors for the committee to chase</span></li>
+    <li class="a pop" style="--d:12"><b>0</b><span>vendors for you to chase</span></li>
   </ul>
 </section>
 
@@ -638,27 +739,27 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 <!-- 12 WHY -->
 <section class="slide" data-title="Why ChargeUI">
   <img class="brandmark" src="assets/logo.png" alt="">
-  <span class="kicker a">Why societies choose ChargeUI</span>
-  <h2 class="a" style="--d:1">Built for apartments, run for residents.</h2>
+  <span class="kicker a">Why sites choose ChargeUI</span>
+  <h2 class="a" style="--d:1">Built for highways and apartments alike.</h2>
   <ul class="why">
-    <li class="a" style="--d:2"><div class="wi">⚡</div><b>No breaker trips</b><span>Smart load sharing keeps the building within its sanctioned load.</span></li>
-    <li class="a" style="--d:3"><div class="wi">₹</div><b>No billing disputes</b><span>Each resident pays from their own wallet, with GST invoices.</span></li>
+    <li class="a" style="--d:2"><div class="wi">⚡</div><b>No breaker trips</b><span>Smart load sharing keeps apartments within their sanctioned load.</span></li>
+    <li class="a" style="--d:3"><div class="wi">₹</div><b>Pay-per-use billing</b><span>Every driver pays from their own wallet or UPI, with GST invoices.</span></li>
     <li class="a" style="--d:4"><div class="wi">🛡️</div><b>Watched 24×7</b><span>Faults raise alerts and tickets automatically.</span></li>
     <li class="a" style="--d:5"><div class="wi">🧩</div><b>One partner</b><span>Approvals, works, chargers and software, all handled by us.</span></li>
-    <li class="a" style="--d:6"><div class="wi">📱</div><b>Easy for everyone</b><span>Scan, charge and pay. No cards, cash or paperwork.</span></li>
-    <li class="a" style="--d:7"><div class="wi">🌱</div><b>Greener community</b><span>Track the CO₂ your society avoids every month.</span></li>
+    <li class="a" style="--d:6"><div class="wi">🛣️</div><b>Highway-ready</b><span>DC fast chargers, open to every driver, listed on the map.</span></li>
+    <li class="a" style="--d:7"><div class="wi">🌱</div><b>Greener sites</b><span>Track the CO₂ your chargers avoid every month.</span></li>
   </ul>
 </section>
 
 <!-- 13 NEXT STEPS -->
 <section class="slide thanks" data-title="Next steps">
   <span class="kicker a">Next steps</span>
-  <h2 class="a" style="--d:1">Let's get your society charging.</h2>
+  <h2 class="a" style="--d:1">Let's get your site charging.</h2>
   <ol class="next">
-    <li class="a" style="--d:2"><div class="nn">1</div><b>Free site survey</b><span>We check load, space and parking</span></li>
+    <li class="a" style="--d:2"><div class="nn">1</div><b>Free site survey</b><span>We check power, space and access</span></li>
     <li class="a" style="--d:3"><div class="nn">2</div><b>Proposal</b><span>Charger plan, timeline and cost</span></li>
     <li class="a" style="--d:4"><div class="nn">3</div><b>Installation</b><span>Approvals, works and chargers</span></li>
-    <li class="a" style="--d:5"><div class="nn">4</div><b>Go live</b><span>Residents start charging</span></li>
+    <li class="a" style="--d:5"><div class="nn">4</div><b>Go live</b><span>Drivers start charging</span></li>
   </ol>
   <div class="contact a pop" style="--d:7"><div><small>Website</small>www.chargeui.in</div><div><small>Email</small>partners@chargeui.in</div></div>
   <img class="a fade" style="--d:8; height: 110px; margin-top: 50px" src="assets/logo.png" alt="ChargeUI">
@@ -666,7 +767,7 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 
 </div>
 <div class="bar"><i id="bar"></i></div>
-<div class="hud" id="hud"><button type="button" id="prev" aria-label="Previous slide">‹</button><span id="count">1 / 15</span><button type="button" id="next" aria-label="Next slide">›</button><button type="button" id="fs" aria-label="Full screen">⛶</button><button type="button" id="ov" aria-label="All slides">▦</button></div>
+<div class="hud" id="hud"><button type="button" id="prev" aria-label="Previous slide">‹</button><span id="count">1 / 17</span><button type="button" id="next" aria-label="Next slide">›</button><button type="button" id="fs" aria-label="Full screen">⛶</button><button type="button" id="ov" aria-label="All slides">▦</button></div>
 
 <script>
 (function () {
@@ -783,7 +884,7 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
     function tween(k, to, d) { const from = shown[k]; shown[k] = to; const t0 = performance.now(); const f = (now) => { const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3); out[k].textContent = fmt(from + (to - from) * e, d); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
     function calc() {
       $('#v-evs').textContent = evs.value; $('#v-km').textContent = km.value;
-      const kmYr = evs.value * km.value * 365;
+      const kmYr = evs.value * km.value * 365 * 6.5;
       const petrol = kmYr / 15 * 2.31, ev = solar ? 0 : kmYr / 6.5 * 0.716;
       const saved = (petrol - ev) / 1000;
       tween('co2', saved, 1); tween('trees', saved * 1000 / 21, 0); tween('l', kmYr / 15, 0);
@@ -812,6 +913,12 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
     vids.forEach((v) => v.addEventListener('timeupdate', () => { if (v.currentTime >= +v.dataset.e || v.currentTime < +v.dataset.s - 0.2) v.currentTime = +v.dataset.s; }));
     vids.forEach((v) => v.addEventListener('ended', () => { v.currentTime = +v.dataset.s; v.play().catch(() => {}); }));
     hooks['From our sites'] = { start() { vids.forEach((v, i) => { v.currentTime = +v.dataset.s; setTimeout(() => v.play().catch(() => {}), 300 + i * 150); }); }, stop() { vids.forEach((v) => v.pause()); } };
+  })();
+
+  // ---- highway slide: battery percentage counts up with the fill
+  (function () {
+    const pct = $('section[data-title="Highway charging"] .hw-pct'); let t;
+    hooks['Highway charging'] = { start() { clearInterval(t); let v = 20; pct.textContent = '20%'; setTimeout(() => { clearInterval(t); t = setInterval(() => { v = Math.min(80, v + 1); pct.textContent = v + '%'; if (v >= 80) clearInterval(t); }, 5000 / 60); }, 2200); }, stop() { clearInterval(t); } };
   })();
 
   const start = parseInt(location.hash.slice(1), 10);
