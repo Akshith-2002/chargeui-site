@@ -340,14 +340,14 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
 .duo-body li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green2); font-weight: 800; }
 .road { fill: none; stroke: #fde68a; stroke-width: 4; stroke-dasharray: 26 22; animation: dash .6s linear infinite; }
 .hw-car { animation: hwdrive 4s ease-in-out infinite; }
-@keyframes hwdrive { 0% { transform: translateX(-140px); } 45%, 70% { transform: translateX(380px); } 100% { transform: translateX(700px); } }
+@keyframes hwdrive { 0% { transform: translateX(600px); } 45%, 70% { transform: translateX(380px); } 100% { transform: translateX(-160px); } }
 .hw { display: grid; grid-template-columns: 1fr 640px; gap: 56px; align-items: center; height: 100%; }
 .hw-pts { display: grid; gap: 14px; margin-top: 30px; }
 .hw-pts li { padding: 16px 20px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
 .hw-pts b { display: block; font-family: var(--display); font-size: 21px; } .hw-pts span { display: block; margin-top: 4px; font-size: 17px; color: var(--text); }
 .hw-scene svg { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: 0 40px 80px rgba(0,0,0,.45); }
 .hw-traffic { animation: traffic 3.5s linear infinite; }
-@keyframes traffic { from { transform: translate(0, 0); } to { transform: translate(900px, -60px); } }
+@keyframes traffic { from { transform: translate(0, 0); } to { transform: translate(-900px, 60px); } }
 .hw-pull { opacity: 0; }
 .active .hw-pull { animation: pullin 1.6s var(--ease) .6s both; }
 @keyframes pullin { from { opacity: 0; transform: translate(260px, 110px) scale(.8); } to { opacity: 1; transform: none; } }
@@ -545,7 +545,7 @@ h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spac
         <rect x="236" y="244" width="46" height="96" rx="9" class="post"/><rect x="246" y="256" width="26" height="18" rx="3" fill="#14532d"/><circle cx="259" cy="290" r="6" class="led"/>
         <rect x="400" y="244" width="46" height="96" rx="9" class="post"/><rect x="410" y="256" width="26" height="18" rx="3" fill="#14532d"/><circle cx="423" cy="290" r="6" class="led" style="animation-delay:.5s"/>
         <g class="hw-pull"><use href="#ev-car" x="260" y="276" width="150" height="66.7"/></g>
-        <g class="hw-traffic"><use href="#ev-car" x="-140" y="455" width="120" height="53"/></g>
+        <g class="hw-traffic"><use href="#ev-car" x="660" y="410" width="120" height="53"/></g>
         <g class="hw-bat"><rect x="40" y="40" width="200" height="92" rx="18" fill="#fff"/><text x="60" y="72" font-family="Inter" font-weight="700" font-size="15" fill="#64748b">Battery</text>
           <rect x="60" y="86" width="140" height="28" rx="6" fill="none" stroke="#0f172a" stroke-width="3"/><rect x="202" y="94" width="6" height="12" rx="2" fill="#0f172a"/>
           <rect class="hw-fill" x="64" y="90" width="20" height="20" rx="3" fill="#22c55e"/><text class="hw-pct" x="176" y="72" font-family="Sora" font-weight="800" font-size="18" fill="#15803d" text-anchor="end">20%</text></g>
