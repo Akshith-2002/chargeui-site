@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChargeUI · EV charging for your community</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0b1b2e; --deep: #030b1f; --navy2: #13283f; --line: #1d3550;
+  --green: #16a34a; --green2: #22c55e; --mint: #86efac; --soft: #e8f7ee;
+  --amber: #f59e0b; --red: #ef4444; --ink: #0f172a; --muted: #94a3b8; --text: #c7d2e0;
+  --paper: #f4f6f9;
+  --display: 'Sora', 'Inter', system-ui, sans-serif; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { font-family: var(--body); color: #fff; -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; }
+
+/* 16:9 canvas scaled to fit any screen */
+.deck { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: center; }
+.slide { position: absolute; inset: 0; padding: 72px 96px; overflow: hidden; opacity: 0; visibility: hidden; transform: scale(1.03); transition: opacity .7s var(--ease), transform .9s var(--ease), visibility 0s .7s;
+  background: radial-gradient(900px 600px at 85% 10%, rgba(34,197,94,.16), transparent 60%), radial-gradient(800px 600px at 0% 100%, rgba(34,197,94,.10), transparent 60%), linear-gradient(160deg, #0b1b2e, #030b1f); }
+.slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .7s var(--ease), transform .9s var(--ease), visibility 0s; }
+.slide.light { background: radial-gradient(900px 600px at 90% 0%, rgba(34,197,94,.14), transparent 60%), #f4f6f9; color: var(--ink); }
+.slide.light .kicker { background: var(--soft); color: #15803d; border-color: #bbe5c8; }
+.slide.light .lead { color: #334155; }
+
+/* type */
+.kicker { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; background: rgba(34,197,94,.12); border: 1px solid rgba(134,239,172,.3); color: var(--mint); font-weight: 700; font-size: 18px; }
+.kicker::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--green2); box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: pulse 2s infinite; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+h1 { font-family: var(--display); font-weight: 800; font-size: 92px; line-height: .98; letter-spacing: -0.045em; }
+h2 { font-family: var(--display); font-weight: 800; font-size: 60px; line-height: 1.04; letter-spacing: -0.035em; margin-top: 18px; max-width: 20ch; }
+h3 { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; }
+.lead { margin-top: 18px; font-size: 24px; line-height: 1.5; color: var(--text); max-width: 48ch; }
+.green { color: var(--mint); } .light .green { color: #15803d; }
+.fine { position: absolute; left: 96px; bottom: 34px; font-size: 14px; color: var(--muted); max-width: 1100px; }
+.light .fine { color: #64748b; }
+
+/* entrance animations: run each time a slide becomes active */
+.a { opacity: 0; }
+.active .a { animation: up .8s var(--ease) both; animation-delay: calc(.15s + var(--d, 0) * .12s); }
+.active .a.pop { animation-name: pop; } .active .a.left { animation-name: left; } .active .a.right { animation-name: right; } .active .a.fade { animation-name: fade; }
+@keyframes up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.05); } to { opacity: 1; transform: none; } }
+@keyframes left { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes right { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dash { to { stroke-dashoffset: -40; } }
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+
+/* chrome */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.08); z-index: 10; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #15803d, #22c55e); transition: width .5s var(--ease); }
+.hud { position: fixed; right: 18px; bottom: 14px; z-index: 10; display: flex; gap: 8px; align-items: center; font: 600 13px var(--body); color: rgba(255,255,255,.55); }
+.hud button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(3,11,31,.6); color: #fff; cursor: pointer; font-size: 16px; }
+.hud button:hover { background: rgba(34,197,94,.3); }
+.hud.dim { opacity: 0; transition: opacity .6s; } .hud:hover { opacity: 1; }
+.brandmark { position: absolute; right: 80px; top: 50px; height: 56px; opacity: .95; }
+.light .brandmark { filter: drop-shadow(0 0 0 transparent); background: #0b1b2e; border-radius: 12px; padding: 6px 10px; height: 64px; }
+
+/* ---------- slide 1: cover ---------- */
+.cover-logo { height: 140px; margin-left: -12px; }
+.cover h1 { margin-top: 34px; }
+.cover .lead { font-size: 28px; margin-top: 26px; max-width: 30ch; }
+.cover-tags { display: flex; gap: 12px; margin-top: 40px; }
+.cover-tags span { padding: 12px 20px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); font-weight: 600; font-size: 19px; }
+.cover-tags span:first-child { background: var(--green); border-color: var(--green); }
+.cover-scene { position: absolute; right: 50px; bottom: 80px; width: 620px; }
+.prep { position: absolute; left: 96px; bottom: 60px; font-size: 18px; color: var(--muted); }
+
+/* shared scene bits */
+.post { fill: var(--navy2); stroke: #2f4a6b; stroke-width: 2; }
+.led { fill: var(--green2); animation: blink 1.6s infinite; }
+.flowline { fill: none; stroke: var(--green2); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 6 14; animation: dash .9s linear infinite; filter: drop-shadow(0 0 4px rgba(34,197,94,.8)); }
+.cable { fill: none; stroke: #1e293b; stroke-width: 7; stroke-linecap: round; }
+
+/* ---------- slide 2: challenges ---------- */
+.chal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 56px; }
+.chal li { position: relative; padding: 30px 26px 28px; border-radius: 26px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); min-height: 330px; }
+.chal .ic { width: 70px; height: 70px; border-radius: 20px; display: grid; place-items: center; font-size: 34px; background: rgba(239,68,68,.14); margin-bottom: 22px; }
+.chal p { margin-top: 12px; font-size: 18px; line-height: 1.5; color: var(--text); }
+.chal li::after { content: "✕"; position: absolute; right: 20px; top: 20px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(239,68,68,.18); color: #fca5a5; font-weight: 800; font-size: 15px; }
+.answer { margin-top: 30px; display: flex; align-items: center; gap: 18px; padding: 20px 26px; border-radius: 20px; background: var(--green); font-family: var(--display); font-weight: 700; font-size: 26px; width: fit-content; }
+
+/* ---------- slide 3: meet ---------- */
+.meet { display: grid; grid-template-columns: 1fr 720px; gap: 40px; align-items: center; height: 100%; }
+.orbit { position: relative; width: 720px; height: 720px; }
+.orbit svg { position: absolute; inset: 0; }
+.ring { fill: none; stroke: rgba(134,239,172,.25); stroke-width: 2; stroke-dasharray: 6 10; transform-origin: 360px 360px; animation: spin 50s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.core { position: absolute; left: 50%; top: 50%; width: 230px; height: 230px; margin: -115px; border-radius: 50%; display: grid; place-items: center; text-align: center; background: radial-gradient(circle, #13283f, #030b1f); border: 2px solid rgba(134,239,172,.5); box-shadow: 0 0 80px rgba(34,197,94,.35); }
+.core img { width: 180px; }
+.sat { position: absolute; width: 230px; padding: 22px; border-radius: 24px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.4); }
+.sat .si { font-size: 40px; }
+.sat b { display: block; margin-top: 8px; font-family: var(--display); font-size: 22px; }
+.sat span { display: block; margin-top: 6px; font-size: 15px; color: #475569; line-height: 1.4; }
+.sat.s1 { left: 245px; top: 0; } .sat.s2 { left: 0; top: 440px; } .sat.s3 { left: 490px; top: 440px; }
+.meet-list { margin-top: 34px; display: grid; gap: 16px; }
+.meet-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 22px; color: var(--text); }
+.meet-list li::before { content: "✓"; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; font-weight: 800; font-size: 16px; margin-top: 2px; }
+
+/* ---------- slide 4: load management ---------- */
+.lm { display: grid; grid-template-columns: 560px 1fr; gap: 56px; margin-top: 30px; }
+.lm-copy .lead { font-size: 22px; }
+.vs2 { margin-top: 30px; display: grid; gap: 14px; }
+.vs2 div { padding: 18px 22px; border-radius: 18px; font-size: 20px; line-height: 1.45; }
+.vs2 .bad { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.35); color: #fecaca; }
+.vs2 .good { background: rgba(34,197,94,.12); border: 1px solid rgba(134,239,172,.4); color: #dcfce7; }
+.vs2 b { color: #fff; }
+.lm-demo { padding: 26px; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+.lm-meter .row { display: flex; justify-content: space-between; font-size: 18px; color: #64748b; }
+.lm-meter b { font-family: var(--display); font-size: 30px; color: var(--ink); }
+.mb { position: relative; height: 22px; margin-top: 12px; border-radius: 999px; background: #e3e8ef; }
+.mf { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #15803d, #22c55e); transition: width .8s var(--ease), background .3s; }
+.ml { position: absolute; top: -8px; bottom: -8px; width: 4px; border-radius: 2px; background: var(--ink); left: 49.5%; }
+.mlt { position: absolute; top: -34px; transform: translateX(-50%); left: 49.5%; font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.lm-demo.over .mf { background: repeating-linear-gradient(135deg, #ef4444 0 10px, #f87171 10px 20px); }
+.lm-msg { margin-top: 16px; min-height: 62px; font-size: 19px; font-weight: 600; color: #15803d; line-height: 1.45; }
+.lm-demo.over .lm-msg { color: #dc2626; }
+.bays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+.bay { position: relative; padding: 14px; border-radius: 18px; border: 2px dashed #cbd5e1; background: #fff; transition: border-color .3s, background .3s, box-shadow .3s; }
+.bay.on { border-style: solid; border-color: #bbe5c8; background: linear-gradient(180deg, #f3fbf5, #fff); }
+.bay.ask { border-color: var(--amber); background: #fff7e6; box-shadow: 0 0 0 4px rgba(245,158,11,.2); }
+.bay.gain { box-shadow: 0 0 0 4px rgba(34,197,94,.3); }
+.bay .bh { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #64748b; }
+.bay svg { display: block; width: 100%; height: 70px; }
+.bay .car { opacity: 0; transform: translateX(160px); transition: opacity .4s, transform .9s var(--ease); }
+.bay.on .car { opacity: 1; transform: none; }
+.bay.out .car { opacity: 0; transform: translateX(-200px); }
+.bay .kw { font-family: var(--display); font-weight: 700; font-size: 24px; }
+.bay .kw small { font-size: 14px; color: #64748b; margin-left: 3px; }
+.bay.ask .kw { color: #b45309; }
+.bay .bb { height: 7px; border-radius: 999px; background: #e3e8ef; overflow: hidden; margin-top: 6px; }
+.bay .bb i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #15803d, #22c55e); transition: width .8s var(--ease); }
+.bay.ask .bb i { background: var(--amber); }
+.lm-demo.over .bay.on:not(.ask) .bb i { background: var(--red); }
+.bay .tag { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.bay.ask .tag { opacity: 1; background: var(--amber); color: #fff; }
+.bay.done .tag { opacity: 1; background: var(--green); color: #fff; }
+.wc { fill: #0b1b2e; } .wcl { fill: #94a3b8; } .bay.on .wcl { fill: #22c55e; } .bay.ask .wcl { fill: var(--amber); }
+.plug { fill: none; stroke: #15803d; stroke-width: 4; stroke-linecap: round; opacity: 0; transition: opacity .3s .6s; }
+.bay.on:not(.out) .plug { opacity: 1; }
+
+/* ---------- slide 5: resident app flow ---------- */
+.flowgrid { display: grid; grid-template-columns: 1fr 400px; gap: 70px; align-items: center; margin-top: 18px; }
+.steps { display: grid; gap: 14px; margin-top: 34px; }
+.steps li { display: flex; gap: 20px; align-items: center; padding: 18px 22px; border-radius: 20px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); transition: background .4s, border-color .4s, transform .4s var(--ease); }
+.steps li.on { background: rgba(34,197,94,.14); border-color: rgba(134,239,172,.5); transform: translateX(14px); }
+.steps .n { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 20px; background: rgba(255,255,255,.08); transition: background .4s; }
+.steps li.on .n { background: var(--green); }
+.steps b { font-family: var(--display); font-size: 22px; } .steps span { display: block; margin-top: 4px; font-size: 17px; color: var(--text); }
+.phone { position: relative; width: 380px; height: 780px; border-radius: 56px; padding: 14px; background: #030b1f; box-shadow: 0 0 0 2px #1d3550, 0 50px 100px rgba(0,0,0,.6); }
+.phone::before { content: ""; position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: 100px; height: 26px; border-radius: 20px; background: #030b1f; z-index: 3; }
+.scr { position: absolute; inset: 14px; border-radius: 44px; overflow: hidden; background: #f4f6f9; color: var(--ink); padding: 70px 24px 24px; display: flex; flex-direction: column; gap: 16px; opacity: 0; transform: scale(.96); transition: opacity .5s, transform .5s var(--ease); font-size: 15px; }
+.scr.on { opacity: 1; transform: none; }
+.scr .t { font-family: var(--display); font-weight: 700; font-size: 22px; text-align: center; }
+.scr .sub { text-align: center; color: #64748b; font-size: 14px; }
+.scr.dark { background: #0b1220; color: #fff; }
+.vf { position: relative; width: 230px; height: 230px; margin: 30px auto 10px; }
+.vf i { position: absolute; width: 50px; height: 50px; border: 6px solid #22c55e; }
+.vf i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; } .vf i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 16px 0 0; }
+.vf i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 16px; } .vf i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 16px 0; }
+.qr { position: absolute; inset: 30px; border-radius: 10px; background: #fff; padding: 10px; }
+.qr svg { width: 100%; height: 100%; }
+.scanl { position: absolute; left: 18px; right: 18px; top: 20px; height: 4px; background: #22c55e; box-shadow: 0 0 18px 4px rgba(34,197,94,.7); animation: scanl 2s ease-in-out infinite alternate; }
+@keyframes scanl { to { top: calc(100% - 24px); } }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 14px; background: #e3e8ef; }
+.seg span { padding: 10px; text-align: center; border-radius: 10px; font-weight: 600; color: #64748b; } .seg .on { background: #fff; color: var(--ink); }
+.amt { text-align: center; font-family: var(--display); font-weight: 800; font-size: 66px; }
+.pre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .pre span { padding: 10px 0; text-align: center; border-radius: 12px; background: #fff; border: 1px solid #e3e8ef; font-weight: 600; } .pre .on { border-color: #16a34a; background: #e8f7ee; color: #15803d; }
+.go { margin-top: auto; padding: 16px; border-radius: 14px; background: #16a34a; color: #fff; text-align: center; font-weight: 700; font-size: 17px; }
+.hold { padding: 14px; border-radius: 14px; background: #e8f7ee; color: #15803d; text-align: center; font-weight: 700; }
+.ring2 { position: relative; width: 230px; height: 230px; margin: 10px auto 0; }
+.ring2 svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring2 .tr { fill: none; stroke: #e3e8ef; stroke-width: 16; } .ring2 .vl { fill: none; stroke: #22c55e; stroke-width: 16; stroke-linecap: round; stroke-dasharray: 590; stroke-dashoffset: 590; }
+.scr.on .ring2 .vl { animation: fillring 2.4s var(--ease) .3s forwards; }
+@keyframes fillring { to { stroke-dashoffset: 210; } }
+.ring2 .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--display); font-weight: 800; font-size: 48px; }
+.ring2 .mid small { display: block; font: 500 14px var(--body); color: #64748b; }
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 16px; padding: 14px 6px; text-align: center; }
+.stats3 b { display: block; font-family: var(--display); font-size: 24px; } .stats3 span { font-size: 12px; color: #64748b; }
+.bill div { display: flex; justify-content: space-between; padding: 9px 4px; border-bottom: 1px dashed #e3e8ef; }
+.bill .ref { border: 0; margin-top: 8px; padding: 12px; border-radius: 12px; background: #e8f7ee; color: #15803d; font-weight: 700; }
+.tickbig { width: 90px; height: 90px; margin: 10px auto 0; border-radius: 50%; background: #16a34a; color: #fff; display: grid; place-items: center; font-size: 46px; font-weight: 800; box-shadow: 0 0 0 14px #e8f7ee; }
+
+/* ---------- slide 6: fair billing ---------- */
+.billgrid { display: grid; grid-template-columns: 1fr 640px; gap: 60px; align-items: center; margin-top: 20px; }
+.bscene { position: relative; height: 640px; }
+.bscene svg { width: 100%; height: 100%; }
+.flat { fill: #13283f; stroke: #2f4a6b; stroke-width: 2; }
+.flat-win { fill: #fde68a; animation: blink 3s infinite; }
+.bill-pill { opacity: 0; }
+.active .bill-pill { animation: billpop .6s var(--ease) both; animation-delay: calc(1.6s + var(--d) * .25s); }
+@keyframes billpop { from { opacity: 0; transform: translate(-30px, 0) scale(.6); } to { opacity: 1; transform: none; } }
+.billflow { fill: none; stroke: var(--green2); stroke-width: 3; stroke-dasharray: 5 10; opacity: 0; }
+.active .billflow { animation: dash 1s linear infinite, fade .5s both; animation-delay: 0s, calc(1.2s + var(--d) * .25s); }
+.points { display: grid; gap: 16px; margin-top: 30px; }
+.points li { display: flex; gap: 16px; align-items: flex-start; padding: 18px 22px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 20px; color: var(--text); line-height: 1.45; }
+.points li b { color: #fff; }
+.points .pi { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(34,197,94,.18); font-size: 22px; }
+
+/* ---------- slide 7: monitoring ---------- */
+.mon { position: relative; margin-top: 30px; height: 620px; }
+.shot { position: absolute; left: 0; top: 0; width: 980px; border-radius: 18px; overflow: hidden; box-shadow: 0 50px 100px rgba(0,0,0,.55); background: #fff; transform: perspective(2000px) rotateY(10deg); transform-origin: left center; }
+.shot .bb2 { height: 34px; background: #e9eef5; display: flex; align-items: center; gap: 7px; padding: 0 14px; } .shot .bb2 i { width: 11px; height: 11px; border-radius: 50%; background: #c9d3df; }
+.shot img { display: block; width: 100%; }
+.alerts { position: absolute; right: 0; top: 30px; width: 470px; display: grid; gap: 16px; }
+.alert { display: flex; gap: 16px; align-items: center; padding: 18px 20px; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 24px 50px rgba(0,0,0,.4); }
+.alert .ai { flex: none; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; font-size: 24px; color: #fff; font-weight: 800; }
+.alert b { display: block; font-size: 18px; } .alert span { font-size: 15px; color: #64748b; }
+.alert time { margin-left: auto; font-weight: 700; color: #64748b; font-size: 15px; }
+
+/* ---------- slide 8: carbon ---------- */
+.carbon { display: grid; grid-template-columns: 1fr 640px; gap: 60px; margin-top: 20px; align-items: start; }
+.calc { padding: 32px; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+.calc label { display: block; margin-top: 18px; font-weight: 600; font-size: 18px; color: #334155; }
+.calc label:first-child { margin-top: 0; }
+.calc .lv { float: right; font-family: var(--display); font-weight: 800; color: #15803d; }
+.calc input[type=range] { width: 100%; margin-top: 12px; accent-color: #16a34a; height: 26px; }
+.sol { display: flex; gap: 10px; margin-top: 20px; }
+.sol button { flex: 1; padding: 14px; border-radius: 14px; border: 2px solid #e3e8ef; background: #fff; font: 600 17px var(--body); color: #475569; cursor: pointer; }
+.sol button.on { border-color: #16a34a; background: #e8f7ee; color: #15803d; }
+.res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+.res div { padding: 18px 14px; border-radius: 18px; background: #0b1b2e; color: #fff; }
+.res b { display: block; font-family: var(--display); font-weight: 800; font-size: 34px; color: var(--mint); font-variant-numeric: tabular-nums; }
+.res span { display: block; margin-top: 6px; font-size: 14px; color: #c7d2e0; line-height: 1.35; }
+.earth { position: relative; margin-top: 40px; height: 300px; }
+.leaf { position: absolute; bottom: 0; font-size: 34px; opacity: 0; animation: leafup 6s linear infinite; }
+@keyframes leafup { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(-300px) rotate(240deg); opacity: 0; } }
+.co2 { position: absolute; font: 800 26px var(--display); color: rgba(148,163,184,.55); animation: co2 5s ease-in infinite; }
+@keyframes co2 { 0% { transform: translateY(40px) scale(1); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-160px) scale(.3); opacity: 0; } }
+.tracker { display: flex; gap: 18px; align-items: center; margin-top: 30px; padding: 20px 24px; border-radius: 20px; background: rgba(34,197,94,.12); border: 1px solid rgba(134,239,172,.4); font-size: 19px; color: #dcfce7; line-height: 1.45; }
+.tracker b { color: #fff; }
+
+/* ---------- slide 9: one-stop ---------- */
+.os-track { position: relative; margin-top: 60px; display: grid; grid-template-columns: repeat(7, 1fr); }
+.os-line { position: absolute; left: 6%; right: 6%; top: 46px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); }
+.os-line i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #15803d, #22c55e); box-shadow: 0 0 14px rgba(34,197,94,.7); transition: width .8s var(--ease); }
+.os-step { position: relative; text-align: center; padding: 0 8px; }
+.os-ic { position: relative; width: 98px; height: 98px; margin: 0 auto; border-radius: 30px; display: grid; place-items: center; font-size: 42px; background: #13283f; border: 2px solid #2f4a6b; transition: background .4s, border-color .4s, transform .4s var(--ease), box-shadow .4s; }
+.os-step.done .os-ic { background: rgba(34,197,94,.2); border-color: rgba(134,239,172,.6); }
+.os-step.on .os-ic { background: var(--green); border-color: var(--green); transform: scale(1.18) translateY(-6px); box-shadow: 0 20px 40px rgba(34,197,94,.45); }
+.os-step b { display: block; margin-top: 24px; font-family: var(--display); font-size: 19px; line-height: 1.25; }
+.os-step span { display: block; margin-top: 10px; font-size: 15px; color: var(--text); line-height: 1.45; opacity: .7; transition: opacity .4s; }
+.os-step.on span { opacity: 1; }
+.os-n { position: absolute; top: -12px; right: calc(50% - 60px); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--ink); font: 800 14px var(--display); z-index: 2; }
+.promise { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 56px; }
+.promise li { padding: 22px 24px; border-radius: 22px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.promise b { display: block; font-family: var(--display); font-size: 56px; line-height: 1; color: var(--mint); }
+.promise span { display: block; margin-top: 10px; font-size: 17px; color: var(--text); }
+
+/* ---------- slide 10: power flow ---------- */
+.pf { margin-top: 50px; }
+.pf svg { width: 100%; height: auto; }
+.pf-t { font: 700 20px var(--display); fill: #fff; text-anchor: middle; }
+.pf-s { font: 500 15px var(--body); fill: #94a3b8; text-anchor: middle; }
+.pf-node { opacity: 0; }
+.active .pf-node { animation: pop .6s var(--ease) both; animation-delay: calc(.3s + var(--d) * .35s); }
+.pf-wire { fill: none; stroke: #1e3a5a; stroke-width: 12; stroke-linecap: round; }
+.pf-cur { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 8 18; opacity: 0; }
+.active .pf-cur { animation: dash .8s linear infinite, fade .4s both; animation-delay: 0s, calc(.6s + var(--d) * .35s); }
+.ht { stroke: var(--amber); filter: drop-shadow(0 0 5px rgba(245,158,11,.8)); } .lt { stroke: var(--green2); filter: drop-shadow(0 0 5px rgba(34,197,94,.8)); }
+.pf-legend { display: flex; gap: 30px; margin-top: 30px; font-size: 18px; color: var(--text); }
+.pf-legend i { display: inline-block; width: 40px; height: 6px; border-radius: 3px; margin-right: 10px; vertical-align: middle; }
+
+/* ---------- slide 11: clients ---------- */
+.clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 50px; }
+.client { position: relative; padding: 30px; border-radius: 26px; background: #fff; color: var(--ink); box-shadow: 0 30px 60px rgba(15,23,42,.12); min-height: 240px; }
+.client .mono { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; font: 800 26px var(--display); color: #fff; background: linear-gradient(135deg, #15803d, #22c55e); }
+.client b { display: block; margin-top: 20px; font-family: var(--display); font-size: 24px; }
+.client span { display: block; margin-top: 8px; font-size: 17px; color: #475569; line-height: 1.45; }
+.client.feat { grid-column: span 3; display: flex; gap: 30px; align-items: center; min-height: 0; background: #0b1b2e; color: #fff; }
+.client.feat span { color: #c7d2e0; }
+.client.feat .mono { width: 110px; height: 110px; font-size: 38px; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.chips i { font-style: normal; padding: 8px 14px; border-radius: 999px; background: rgba(134,239,172,.15); color: var(--mint); font-weight: 600; font-size: 15px; }
+.edit-note { position: absolute; right: 18px; top: 18px; font-size: 12px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 4px 10px; border-radius: 999px; }
+
+/* ---------- slide 12: why ---------- */
+.why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 46px; }
+.why li { padding: 30px; border-radius: 26px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); transition: transform .3s var(--ease); }
+.why li:hover { transform: translateY(-6px); }
+.why .wi { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 32px; background: rgba(34,197,94,.18); }
+.why b { display: block; margin-top: 20px; font-family: var(--display); font-size: 24px; }
+.why span { display: block; margin-top: 10px; font-size: 18px; color: var(--text); line-height: 1.5; }
+
+/* ---------- slide 13: next steps ---------- */
+.next { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 56px; position: relative; }
+.next::before { content: ""; position: absolute; left: 6%; right: 6%; top: 44px; height: 4px; background: rgba(255,255,255,.12); border-radius: 4px; }
+.next li { position: relative; text-align: center; }
+.next .nn { width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--green); font: 800 34px var(--display); box-shadow: 0 0 0 10px rgba(34,197,94,.18); }
+.next b { display: block; margin-top: 22px; font-family: var(--display); font-size: 24px; }
+.next span { display: block; margin-top: 8px; font-size: 17px; color: var(--text); }
+.contact { display: flex; gap: 20px; margin-top: 70px; justify-content: center; }
+.contact div { padding: 22px 30px; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); font-size: 22px; font-weight: 600; }
+.contact small { display: block; font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+.thanks { text-align: center; }
+.thanks h2 { margin: 18px auto 0; max-width: none; font-size: 72px; }
+
+/* overview grid (press O) */
+.deck.overview { transform: none !important; left: 0; top: 0; width: 100vw; height: 100vh; overflow: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px; background: #030b1f; }
+.deck.overview .slide { position: relative; width: 1600px; height: 900px; opacity: 1; visibility: visible; transform: scale(.2); transform-origin: top left; margin: 0 -1280px -720px 0; cursor: pointer; transition: none; border-radius: 30px; }
+.deck.overview .slide .a { opacity: 1; animation: none; }
+.deck.overview .slide.active { outline: 16px solid #22c55e; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .a { opacity: 1; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ev-paint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e9eff6"/><stop offset=".7" stop-color="#c9d5e3"/><stop offset="1" stop-color="#9fb0c5"/>
+    </linearGradient>
+    <linearGradient id="ev-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#475569"/><stop offset=".55" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="ev-glare" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ev-rim" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#eef2f7"/><stop offset=".7" stop-color="#aeb9c7"/><stop offset="1" stop-color="#6c7a8c"/>
+    </radialGradient>
+    <linearGradient id="ev-cladding" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3546"/><stop offset="1" stop-color="#121a26"/>
+    </linearGradient>
+    <g id="ev-wheel">
+      <circle r="23" fill="#0c121b"/>
+      <circle r="21" fill="none" stroke="#1d2735" stroke-width="2"/>
+      <circle r="14.5" fill="url(#ev-rim)"/>
+      <g stroke="#5d6b7d" stroke-width="3.2" stroke-linecap="round">
+        <path d="M0 -3 L0 -13"/><path d="M2.9 -0.9 L12.4 -4"/><path d="M1.8 2.4 L7.6 10.5"/><path d="M-1.8 2.4 L-7.6 10.5"/><path d="M-2.9 -0.9 L-12.4 -4"/>
+      </g>
+      <circle r="3.6" fill="#2b3644"/><circle r="1.4" fill="#15803d"/>
+    </g>
+    <symbol id="ev-car" viewBox="0 0 360 160">
+      <ellipse cx="182" cy="146" rx="168" ry="9" fill="#000" opacity=".28"/>
+      <!-- body -->
+      <path fill="url(#ev-paint)" d="M24 128 C17 126 15 118 16 110 C17 101 24 96 36 94 L112 85 C128 72 146 60 166 54 C190 47 252 46 274 50 C294 54 312 66 326 78 C337 84 344 92 345 104 L346 118 C346 126 340 130 332 130 L312 130 A30 30 0 0 0 252 130 L118 130 A30 30 0 0 0 58 130 Z"/>
+      <!-- lower cladding and wheel arches -->
+      <path fill="url(#ev-cladding)" d="M18 118 L58 120 A30 30 0 0 1 118 120 L252 120 A30 30 0 0 1 312 120 L346 118 L346 122 C346 127 341 130 333 130 L312 130 A30 30 0 0 0 252 130 L118 130 A30 30 0 0 0 58 130 L24 128 C19 126 17 122 18 118 Z"/>
+      <!-- greenhouse -->
+      <path fill="url(#ev-glass)" d="M128 84 C142 72 156 63 172 58 C192 53 246 52 268 56 C284 59 298 68 309 79 L300 82 L136 86 Z"/>
+      <path fill="url(#ev-glare)" d="M150 80 L176 59 L196 57 L170 82 Z"/>
+      <path d="M215 55 L213 84" stroke="#0f172a" stroke-width="5"/>
+      <path d="M128 84 C142 72 156 63 172 58 C192 53 246 52 268 56 C284 59 298 68 309 79" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+      <!-- roof rail -->
+      <path d="M176 51 C200 46 246 45 270 48" fill="none" stroke="#2b3644" stroke-width="3" stroke-linecap="round"/>
+      <!-- shoulder highlight and door shut lines -->
+      <path d="M40 101 C120 95 240 92 336 96" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
+      <path d="M140 88 L138 120 M214 86 L214 120 M292 84 L296 118" fill="none" stroke="#8a9bb0" stroke-width="1.2"/>
+      <path d="M166 100 h14 M240 99 h14" stroke="#7d8ea4" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- mirror -->
+      <path d="M138 80 C134 78 128 79 126 83 L134 86 Z" fill="#1d2735"/>
+      <!-- LED headlight strip and tail light -->
+      <path d="M20 103 C30 99 44 97 60 96" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 103 C30 99 44 97 60 96" fill="none" stroke="#86efac" stroke-width="1" stroke-linecap="round"/>
+      <path d="M332 86 C338 90 343 95 345 100" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- charge port (rear quarter) -->
+      <rect x="312" y="92" width="12" height="9" rx="2.5" fill="#0f172a"/>
+      <circle class="ev-port" cx="318" cy="96.5" r="2.4" fill="#22c55e"/>
+      <!-- wheels -->
+      <use href="#ev-wheel" x="88" y="130"/>
+      <use href="#ev-wheel" x="282" y="130"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="deck" id="deck">
+
+<!-- 1 COVER -->
+<section class="slide cover active" data-title="Cover">
+  <img class="cover-logo a fade" src="assets/logo.png" alt="ChargeUI">
+  <h1 class="a" style="--d:1">EV charging<br>for your community,<br><span class="green">made simple.</span></h1>
+  <p class="lead a" style="--d:2">Smart chargers, fair billing for every resident, and one partner from site survey to switch-on.</p>
+  <div class="cover-tags a" style="--d:3"><span>Smart load sharing</span><span>Pay-per-use billing</span><span>One-stop setup</span></div>
+  <svg class="cover-scene a right" style="--d:2" viewBox="0 0 720 420" aria-hidden="true">
+    <rect x="0" y="380" width="720" height="40" rx="8" fill="#13283f"/>
+    <g><rect x="40" y="70" width="230" height="310" rx="10" fill="#13283f" stroke="#2f4a6b" stroke-width="2"/>
+      <g fill="#fde68a"><rect x="62" y="92" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 0.4s infinite"/><rect x="106" y="92" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 0.8s infinite"/><rect x="150" y="92" width="30" height="20" rx="2" opacity=".25" style="animation:blink 6s 1.2s infinite"/><rect x="194" y="92" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 1.6s infinite"/><rect x="238" y="92" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 0.0s infinite"/><rect x="62" y="128" width="30" height="20" rx="2" opacity=".25" style="animation:blink 5s 0.4s infinite"/><rect x="106" y="128" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 0.8s infinite"/><rect x="150" y="128" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 1.2s infinite"/><rect x="194" y="128" width="30" height="20" rx="2" opacity=".25" style="animation:blink 4s 1.6s infinite"/><rect x="238" y="128" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 0.0s infinite"/><rect x="62" y="164" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 0.4s infinite"/><rect x="106" y="164" width="30" height="20" rx="2" opacity=".25" style="animation:blink 3s 0.8s infinite"/><rect x="150" y="164" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 1.2s infinite"/><rect x="194" y="164" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 1.6s infinite"/><rect x="238" y="164" width="30" height="20" rx="2" opacity=".25" style="animation:blink 6s 0.0s infinite"/><rect x="62" y="200" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 0.4s infinite"/><rect x="106" y="200" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 0.8s infinite"/><rect x="150" y="200" width="30" height="20" rx="2" opacity=".25" style="animation:blink 5s 1.2s infinite"/><rect x="194" y="200" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 1.6s infinite"/><rect x="238" y="200" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 0.0s infinite"/><rect x="62" y="236" width="30" height="20" rx="2" opacity=".25" style="animation:blink 4s 0.4s infinite"/><rect x="106" y="236" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 0.8s infinite"/><rect x="150" y="236" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 1.2s infinite"/><rect x="194" y="236" width="30" height="20" rx="2" opacity=".25" style="animation:blink 3s 1.6s infinite"/><rect x="238" y="236" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 0.0s infinite"/><rect x="62" y="272" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 0.4s infinite"/><rect x="106" y="272" width="30" height="20" rx="2" opacity=".25" style="animation:blink 6s 0.8s infinite"/><rect x="150" y="272" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 1.2s infinite"/><rect x="194" y="272" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 1.6s infinite"/><rect x="238" y="272" width="30" height="20" rx="2" opacity=".25" style="animation:blink 5s 0.0s infinite"/><rect x="62" y="308" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 0.4s infinite"/><rect x="106" y="308" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 0.8s infinite"/><rect x="150" y="308" width="30" height="20" rx="2" opacity=".25" style="animation:blink 4s 1.2s infinite"/><rect x="194" y="308" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 1.6s infinite"/><rect x="238" y="308" width="30" height="20" rx="2" opacity="1" style="animation:blink 6s 0.0s infinite"/><rect x="62" y="344" width="30" height="20" rx="2" opacity=".25" style="animation:blink 3s 0.4s infinite"/><rect x="106" y="344" width="30" height="20" rx="2" opacity="1" style="animation:blink 4s 0.8s infinite"/><rect x="150" y="344" width="30" height="20" rx="2" opacity="1" style="animation:blink 5s 1.2s infinite"/><rect x="194" y="344" width="30" height="20" rx="2" opacity=".25" style="animation:blink 6s 1.6s infinite"/><rect x="238" y="344" width="30" height="20" rx="2" opacity="1" style="animation:blink 3s 0.0s infinite"/></g></g>
+    <g><rect x="470" y="140" width="210" height="240" rx="10" fill="#13283f" stroke="#2f4a6b" stroke-width="2"/>
+      <g fill="#fde68a"><rect x="490" y="162" width="32" height="20" rx="2" opacity=".25" style="animation:blink 6s 1.2s infinite"/><rect x="538" y="162" width="32" height="20" rx="2" opacity="1" style="animation:blink 3s 1.6s infinite"/><rect x="586" y="162" width="32" height="20" rx="2" opacity="1" style="animation:blink 4s 0.0s infinite"/><rect x="634" y="162" width="32" height="20" rx="2" opacity=".25" style="animation:blink 5s 0.4s infinite"/><rect x="490" y="198" width="32" height="20" rx="2" opacity="1" style="animation:blink 6s 0.8s infinite"/><rect x="538" y="198" width="32" height="20" rx="2" opacity="1" style="animation:blink 3s 1.2s infinite"/><rect x="586" y="198" width="32" height="20" rx="2" opacity=".25" style="animation:blink 4s 1.6s infinite"/><rect x="634" y="198" width="32" height="20" rx="2" opacity="1" style="animation:blink 5s 0.0s infinite"/><rect x="490" y="234" width="32" height="20" rx="2" opacity="1" style="animation:blink 6s 0.4s infinite"/><rect x="538" y="234" width="32" height="20" rx="2" opacity=".25" style="animation:blink 3s 0.8s infinite"/><rect x="586" y="234" width="32" height="20" rx="2" opacity="1" style="animation:blink 4s 1.2s infinite"/><rect x="634" y="234" width="32" height="20" rx="2" opacity="1" style="animation:blink 5s 1.6s infinite"/><rect x="490" y="270" width="32" height="20" rx="2" opacity=".25" style="animation:blink 6s 0.0s infinite"/><rect x="538" y="270" width="32" height="20" rx="2" opacity="1" style="animation:blink 3s 0.4s infinite"/><rect x="586" y="270" width="32" height="20" rx="2" opacity="1" style="animation:blink 4s 0.8s infinite"/><rect x="634" y="270" width="32" height="20" rx="2" opacity=".25" style="animation:blink 5s 1.2s infinite"/><rect x="490" y="306" width="32" height="20" rx="2" opacity="1" style="animation:blink 6s 1.6s infinite"/><rect x="538" y="306" width="32" height="20" rx="2" opacity="1" style="animation:blink 3s 0.0s infinite"/><rect x="586" y="306" width="32" height="20" rx="2" opacity=".25" style="animation:blink 4s 0.4s infinite"/><rect x="634" y="306" width="32" height="20" rx="2" opacity="1" style="animation:blink 5s 0.8s infinite"/><rect x="490" y="342" width="32" height="20" rx="2" opacity="1" style="animation:blink 6s 1.2s infinite"/><rect x="538" y="342" width="32" height="20" rx="2" opacity=".25" style="animation:blink 3s 1.6s infinite"/><rect x="586" y="342" width="32" height="20" rx="2" opacity="1" style="animation:blink 4s 0.0s infinite"/><rect x="634" y="342" width="32" height="20" rx="2" opacity="1" style="animation:blink 5s 0.4s infinite"/></g></g>
+    <rect x="300" y="260" width="34" height="120" rx="8" class="post"/><circle cx="317" cy="290" r="6" class="led"/>
+    <rect x="420" y="260" width="34" height="120" rx="8" class="post"/><circle cx="437" cy="290" r="6" class="led" style="animation-delay:.5s"/>
+    <path class="flowline" d="M317 380 V400 H437 V380"/>
+    <g style="animation: bob 4s ease-in-out infinite"><use href="#ev-car" x="250" y="300" width="180" height="80"/></g>
+  </svg>
+  <p class="prep a fade" style="--d:4">Presented to the residents' association · December 2026</p>
+</section>
+
+<!-- 2 CHALLENGES -->
+<section class="slide" data-title="The challenge">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">The challenge</span>
+  <h2 class="a" style="--d:1">More residents are buying EVs. Most apartments aren't ready.</h2>
+  <ul class="chal">
+    <li class="a" style="--d:2"><div class="ic">⚡</div><h3>Limited sanctioned load</h3><p>Six chargers at full power need 44 kW. Most buildings can't spare that without tripping the main breaker.</p></li>
+    <li class="a" style="--d:3"><div class="ic">₹</div><h3>Who pays for what?</h3><p>Charging on the common meter leads to disputes. Every resident should pay only for their own use.</p></li>
+    <li class="a" style="--d:4"><div class="ic">🛡️</div><h3>Safety and upkeep</h3><p>Faulty chargers, overloads and nobody watching them. Problems are found only when someone complains.</p></li>
+    <li class="a" style="--d:5"><div class="ic">📑</div><h3>Too many vendors</h3><p>DISCOM approvals, electricians, civil work, charger suppliers and software, all managed separately.</p></li>
+  </ul>
+  <div class="answer a pop" style="--d:7">✓ ChargeUI solves all four, with one partner.</div>
+</section>
+
+<!-- 3 MEET CHARGEUI -->
+<section class="slide" data-title="Meet ChargeUI">
+  <div class="meet">
+    <div>
+      <span class="kicker a">Meet ChargeUI</span>
+      <h2 class="a" style="--d:1">Everything your society needs to charge EVs, from one partner.</h2>
+      <ul class="meet-list">
+        <li class="a left" style="--d:3">We build the infrastructure: approvals, electrical, chargers, canopy.</li>
+        <li class="a left" style="--d:4">Our software runs it: load sharing, billing, monitoring.</li>
+        <li class="a left" style="--d:5">Residents use one simple app to find, charge and pay.</li>
+      </ul>
+    </div>
+    <div class="orbit">
+      <svg viewBox="0 0 720 720" aria-hidden="true"><circle cx="360" cy="360" r="300" class="ring"/>
+        <path class="flowline" d="M360 245 V120"/><path class="flowline" d="M265 420 L170 500"/><path class="flowline" d="M455 420 L550 500"/></svg>
+      <div class="core a pop" style="--d:1"><img src="assets/logo.png" alt="ChargeUI"></div>
+      <div class="sat s1 a pop" style="--d:3"><div class="si">🏗️</div><b>Infrastructure</b><span>Survey, approvals, electrical works, chargers</span></div>
+      <div class="sat s2 a pop" style="--d:4"><div class="si">🖥️</div><b>Charging software</b><span>Load sharing, billing, alerts, reports</span></div>
+      <div class="sat s3 a pop" style="--d:5"><div class="si">📱</div><b>User app</b><span>Scan, charge and pay from the wallet</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 LOAD MANAGEMENT -->
+<section class="slide" data-title="Smart load sharing">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">Our flagship feature</span>
+  <h2 class="a" style="--d:1">More chargers on the same connection. No tripping.</h2>
+  <div class="lm">
+    <div class="lm-copy">
+      <p class="lead a" style="--d:2">ChargeUI shares your sanctioned load across the cars that are actually charging, and rebalances the moment one arrives or leaves.</p>
+      <div class="vs2">
+        <div class="bad a left" style="--d:3"><b>Without load management:</b> 6 chargers × 7.4 kW = 44 kW. The main breaker trips and every car stops.</div>
+        <div class="good a left" style="--d:4"><b>With ChargeUI:</b> all 6 cars charge within 22 kW. Power moves automatically to whoever needs it.</div>
+      </div>
+    </div>
+    <div class="lm-demo a right" id="lm" style="--d:3">
+      <div class="lm-meter"><div class="row"><span>Building EV load</span><span><b id="lm-total">0.0</b> kW</span></div>
+        <div class="mb"><div class="mf" id="lm-fill"></div><div class="ml"></div><div class="mlt">22 kW limit</div></div></div>
+      <p class="lm-msg" id="lm-msg">Cars arrive and plug in…</p>
+      <div class="bays" id="lm-bays"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 RESIDENT APP -->
+<section class="slide" data-title="How residents charge">
+  <div class="flowgrid">
+    <div>
+      <span class="kicker a">For residents</span>
+      <h2 class="a" style="--d:1">Charging is as easy as paying by UPI.</h2>
+      <ol class="steps" id="steps">
+        <li class="a left" style="--d:2"><span class="n">1</span><div><b>Scan the charger</b><span>Point the phone at the QR on the charger.</span></div></li>
+        <li class="a left" style="--d:3"><span class="n">2</span><div><b>Choose ₹ or kWh</b><span>See the estimated cost and time up front.</span></div></li>
+        <li class="a left" style="--d:4"><span class="n">3</span><div><b>Pay from the wallet</b><span>The amount is held, not spent. Top up with UPI.</span></div></li>
+        <li class="a left" style="--d:5"><span class="n">4</span><div><b>Watch it charge</b><span>Live energy, time left. Stop any time.</span></div></li>
+        <li class="a left" style="--d:6"><span class="n">5</span><div><b>Unused money comes back</b><span>Instant refund and a GST invoice.</span></div></li>
+      </ol>
+    </div>
+    <div class="phone a right" style="--d:2" id="phone">
+      <div class="scr dark"><div class="t">Scan charger</div><div class="vf"><i></i><i></i><i></i><i></i><div class="qr" id="qr"></div><div class="scanl"></div></div><div class="sub" style="color:#94a3b8">Align the QR inside the frame</div></div>
+      <div class="scr"><div class="t">Tower B · Bay 3</div><div class="sub">AC 7.4 kW · ₹14/kWh + GST</div><div class="seg"><span class="on">₹ Amount</span><span>kWh</span></div><div class="amt">₹300</div><div class="pre"><span>₹200</span><span class="on">₹300</span><span>₹500</span><span>₹1000</span></div><div class="go">Start charging</div></div>
+      <div class="scr"><div class="t">Starting your session</div><div class="tickbig" style="background:#f59e0b;box-shadow:0 0 0 14px #fff4e0">₹</div><div class="hold">₹300.00 held from wallet</div><div class="sub">You pay only for the energy you use.</div><div class="go" style="background:#0b1b2e">Wallet balance ₹1,240</div></div>
+      <div class="scr"><div class="t">Charging</div><div class="ring2"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="94" class="tr"/><circle cx="110" cy="110" r="94" class="vl"/></svg><div class="mid"><div>12.4<small>kWh delivered</small></div></div></div><div class="stats3"><div><b>7.2</b><span>kW</span></div><div><b>38</b><span>min left</span></div><div><b>64%</b><span>battery</span></div></div><div class="go" style="background:#fff;color:#dc2626;border:2px solid #fecaca">Stop charging</div></div>
+      <div class="scr"><div class="tickbig">✓</div><div class="t">Charging complete</div><div class="bill"><div><span>Energy charge</span><b>₹240.00</b></div><div><span>GST 18%</span><b>₹43.20</b></div><div><span>Total paid</span><b>₹283.20</b></div><div class="ref"><span>Refunded to wallet</span><b>+ ₹16.80</b></div></div><div class="go">Download GST invoice</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 FAIR BILLING -->
+<section class="slide" data-title="Fair billing">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <div class="billgrid">
+    <div>
+      <span class="kicker a">Fair billing</span>
+      <h2 class="a" style="--d:1">Every resident pays only for what they charge.</h2>
+      <ul class="points">
+        <li class="a left" style="--d:3"><span class="pi">👛</span><span><b>Prepaid wallet per resident.</b> No common-meter bills, no disputes at the AGM.</span></li>
+        <li class="a left" style="--d:4"><span class="pi">🧾</span><span><b>GST invoice for every session,</b> with energy used, time and amount.</span></li>
+        <li class="a left" style="--d:5"><span class="pi">🤝</span><span><b>Friendly settlements</b> to the society or operator, with fees shown clearly.</span></li>
+      </ul>
+    </div>
+    <div class="bscene a right" style="--d:2">
+      <svg viewBox="0 0 640 640" aria-hidden="true">
+        <rect x="40" y="70" width="280" height="520" rx="14" class="flat"/>
+        <rect x="62" y="96" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.00s;opacity:0.35"/><rect x="126" y="96" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.37s;opacity:1"/><rect x="190" y="96" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.74s;opacity:1"/><rect x="254" y="96" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.11s;opacity:1"/><rect x="62" y="156" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.48s;opacity:0.35"/><rect x="126" y="156" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.85s;opacity:1"/><rect x="190" y="156" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.22s;opacity:1"/><rect x="254" y="156" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.59s;opacity:1"/><rect x="62" y="216" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.96s;opacity:0.35"/><rect x="126" y="216" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.33s;opacity:1"/><rect x="190" y="216" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.70s;opacity:1"/><rect x="254" y="216" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.07s;opacity:1"/><rect x="62" y="276" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.44s;opacity:0.35"/><rect x="126" y="276" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.81s;opacity:1"/><rect x="190" y="276" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.18s;opacity:1"/><rect x="254" y="276" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.55s;opacity:1"/><rect x="62" y="336" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.92s;opacity:0.35"/><rect x="126" y="336" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.29s;opacity:1"/><rect x="190" y="336" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.66s;opacity:1"/><rect x="254" y="336" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.03s;opacity:1"/><rect x="62" y="396" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.40s;opacity:0.35"/><rect x="126" y="396" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.77s;opacity:1"/><rect x="190" y="396" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.14s;opacity:1"/><rect x="254" y="396" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.51s;opacity:1"/><rect x="62" y="456" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.88s;opacity:0.35"/><rect x="126" y="456" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.25s;opacity:1"/><rect x="190" y="456" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.62s;opacity:1"/><rect x="254" y="456" width="44" height="32" rx="3" class="flat-win" style="animation-delay:0.99s;opacity:1"/><rect x="62" y="516" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.36s;opacity:0.35"/><rect x="126" y="516" width="44" height="32" rx="3" class="flat-win" style="animation-delay:1.73s;opacity:1"/><rect x="190" y="516" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.10s;opacity:1"/><rect x="254" y="516" width="44" height="32" rx="3" class="flat-win" style="animation-delay:2.47s;opacity:1"/>
+        <rect x="150" y="590" width="60" height="30" rx="6" fill="#2f4a6b"/>
+        <g transform="translate(150 20)"><rect width="60" height="44" rx="8" fill="#16a34a"/><text x="30" y="30" font-family="Sora" font-weight="800" font-size="20" fill="#fff" text-anchor="middle">⚡</text></g>
+        <path class="billflow" style="--d:0" d="M320 158 H362"/><g class="bill-pill" style="--d:0"><rect x="362" y="130" width="262" height="58" rx="16" fill="#fff"/><text x="380" y="154" font-family="Inter" font-weight="700" font-size="16" fill="#0f172a">Priya · Flat 302</text><text x="380" y="175" font-family="Inter" font-size="14" fill="#64748b">12.4 kWh</text><text x="606" y="167" font-family="Sora" font-weight="800" font-size="22" fill="#15803d" text-anchor="end">₹205</text></g><path class="billflow" style="--d:1" d="M320 278 H362"/><g class="bill-pill" style="--d:1"><rect x="362" y="250" width="262" height="58" rx="16" fill="#fff"/><text x="380" y="274" font-family="Inter" font-weight="700" font-size="16" fill="#0f172a">Rahul · Flat 504</text><text x="380" y="295" font-family="Inter" font-size="14" fill="#64748b">8.1 kWh</text><text x="606" y="287" font-family="Sora" font-weight="800" font-size="22" fill="#15803d" text-anchor="end">₹134</text></g><path class="billflow" style="--d:2" d="M320 398 H362"/><g class="bill-pill" style="--d:2"><rect x="362" y="370" width="262" height="58" rx="16" fill="#fff"/><text x="380" y="394" font-family="Inter" font-weight="700" font-size="16" fill="#0f172a">Ananya · Flat 701</text><text x="380" y="415" font-family="Inter" font-size="14" fill="#64748b">15.0 kWh</text><text x="606" y="407" font-family="Sora" font-weight="800" font-size="22" fill="#15803d" text-anchor="end">₹248</text></g><path class="billflow" style="--d:3" d="M320 518 H362"/><g class="bill-pill" style="--d:3"><rect x="362" y="490" width="262" height="58" rx="16" fill="#fff"/><text x="380" y="514" font-family="Inter" font-weight="700" font-size="16" fill="#0f172a">Vikram · Flat 902</text><text x="380" y="535" font-family="Inter" font-size="14" fill="#64748b">6.3 kWh</text><text x="606" y="527" font-family="Sora" font-weight="800" font-size="22" fill="#15803d" text-anchor="end">₹104</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 7 MONITORING -->
+<section class="slide" data-title="Monitoring and safety">
+  <span class="kicker a">Monitoring and safety</span>
+  <h2 class="a" style="--d:1">Problems are fixed before residents notice.</h2>
+  <div class="mon">
+    <div class="shot a left" style="--d:2"><div class="bb2"><i></i><i></i><i></i></div><img src="assets/dashboard.jpg" alt="ChargeUI dashboard"></div>
+    <div class="alerts">
+      <div class="alert a right" style="--d:4"><span class="ai" style="background:#ef4444">!</span><div><b>Charger Bay 3 offline</b><span>Detected automatically</span></div><time>10:02</time></div>
+      <div class="alert a right" style="--d:6"><span class="ai" style="background:#f59e0b">🎫</span><div><b>Ticket opened, technician assigned</b><span>Committee notified on WhatsApp</span></div><time>10:03</time></div>
+      <div class="alert a right" style="--d:8"><span class="ai" style="background:#16a34a">✓</span><div><b>Back online, ticket closed</b><span>Resolved in 44 minutes</span></div><time>10:46</time></div>
+      <div class="alert a right" style="--d:10"><span class="ai" style="background:#0b1b2e">📊</span><div><b>Monthly report for the committee</b><span>Energy, revenue, usage per tower</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 CARBON -->
+<section class="slide" data-title="Carbon savings">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <div class="carbon">
+    <div>
+      <span class="kicker a">Cleaner air for your community</span>
+      <h2 class="a" style="--d:1">See the CO₂ your society avoids, every month.</h2>
+      <p class="lead a" style="--d:2">Every charging session replaces petrol. ChargeUI tracks the CO₂ avoided, so the society can share its impact with residents.</p>
+      <div class="tracker a" style="--d:3">🌍 <span><b>Add rooftop solar</b> and EV charging becomes nearly carbon-free. We can help design solar and battery storage for your building too.</span></div>
+      <div class="earth a fade" style="--d:4" id="earth"></div>
+    </div>
+    <div class="calc a right" style="--d:2">
+      <label>EVs in your society <span class="lv" id="v-evs">25</span><input type="range" id="evs" min="5" max="300" step="5" value="25"></label>
+      <label>Average km per day <span class="lv" id="v-km">35</span><input type="range" id="km" min="10" max="100" step="5" value="35"></label>
+      <div class="sol"><button type="button" class="on" data-solar="0">Grid power</button><button type="button" data-solar="1">With rooftop solar</button></div>
+      <div class="res">
+        <div><b id="r-co2">0</b><span>tonnes of CO₂ avoided per year</span></div>
+        <div><b id="r-trees">0</b><span>trees' worth of CO₂ absorbed per year</span></div>
+        <div><b id="r-l">0</b><span>litres of petrol not burned per year</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="fine">Estimates. Petrol car 15 km/L at 2.31 kg CO₂ per litre; EV 6.5 km/kWh; Indian grid 0.716 kg CO₂/kWh (CEA); one tree absorbs about 21 kg CO₂ a year.</p>
+</section>
+
+<!-- 9 ONE-STOP -->
+<section class="slide" data-title="One-stop setup">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">One-stop solution</span>
+  <h2 class="a" style="--d:1">From empty parking to first charge. We handle every step.</h2>
+  <div class="os-track" id="os">
+    <div class="os-line"><i id="os-fill"></i></div>
+    <div class="os-step a" style="--d:2"><span class="os-n">1</span><div class="os-ic">🔍</div><b>Site assessment</b><span>Load, transformer and space check</span></div>
+    <div class="os-step a" style="--d:3"><span class="os-n">2</span><div class="os-ic">📐</div><b>Planning & design</b><span>Layouts, charger mix, site plan</span></div>
+    <div class="os-step a" style="--d:4"><span class="os-n">3</span><div class="os-ic">📑</div><b>DISCOM approvals</b><span>NOCs and documentation</span></div>
+    <div class="os-step a" style="--d:5"><span class="os-n">4</span><div class="os-ic">🏗️</div><b>Civil works</b><span>Foundations, trenching, plinths</span></div>
+    <div class="os-step a" style="--d:6"><span class="os-n">5</span><div class="os-ic">🚚</div><b>Supply & erection</b><span>Transformers, panels, chargers, cables</span></div>
+    <div class="os-step a" style="--d:7"><span class="os-n">6</span><div class="os-ic">⚡</div><b>Electrical works</b><span>HT/LT, protection, earthing</span></div>
+    <div class="os-step a" style="--d:8"><span class="os-n">7</span><div class="os-ic">✅</div><b>Commissioning</b><span>Canopy, testing, handover</span></div>
+  </div>
+  <ul class="promise">
+    <li class="a pop" style="--d:9"><b>1</b><span>partner for the whole project</span></li>
+    <li class="a pop" style="--d:10"><b>7</b><span>stages handled end to end</span></li>
+    <li class="a pop" style="--d:11"><b>1</b><span>point of contact, start to handover</span></li>
+    <li class="a pop" style="--d:12"><b>0</b><span>vendors for the committee to chase</span></li>
+  </ul>
+</section>
+
+<!-- 10 POWER FLOW -->
+<section class="slide" data-title="How power reaches your chargers">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">Safe by design</span>
+  <h2 class="a" style="--d:1">How power reaches your chargers</h2>
+  <div class="pf">
+    <svg viewBox="0 0 1400 420" aria-hidden="true">
+      <path class="pf-wire" d="M120 200 H1290"/>
+      <path class="pf-cur ht" style="--d:0" d="M120 200 H330"/><path class="pf-cur ht" style="--d:1" d="M330 200 H560"/><path class="pf-cur ht" style="--d:2" d="M560 200 H790"/>
+      <path class="pf-cur lt" style="--d:3" d="M790 200 H1020"/><path class="pf-cur lt" style="--d:4" d="M1020 200 H1290"/>
+      <g class="pf-node" style="--d:0;transform-box:fill-box;transform-origin:center"><circle cx="120" cy="200" r="70" fill="#13283f" stroke="#f59e0b" stroke-width="4"/><text x="120" y="222" font-size="58" text-anchor="middle">🗼</text><text x="120" y="315" class="pf-t">HT line</text><text x="120" y="342" class="pf-s">11 kV supply</text></g><g class="pf-node" style="--d:1;transform-box:fill-box;transform-origin:center"><circle cx="330" cy="200" r="70" fill="#13283f" stroke="#f59e0b" stroke-width="4"/><text x="330" y="222" font-size="58" text-anchor="middle">📟</text><text x="330" y="315" class="pf-t">CTPT</text><text x="330" y="342" class="pf-s">Metering</text></g><g class="pf-node" style="--d:2;transform-box:fill-box;transform-origin:center"><circle cx="560" cy="200" r="70" fill="#13283f" stroke="#f59e0b" stroke-width="4"/><text x="560" y="222" font-size="58" text-anchor="middle">🔌</text><text x="560" y="315" class="pf-t">HT VCB</text><text x="560" y="342" class="pf-s">Circuit breaker</text></g><g class="pf-node" style="--d:3;transform-box:fill-box;transform-origin:center"><circle cx="790" cy="200" r="70" fill="#13283f" stroke="#f59e0b" stroke-width="4"/><text x="790" y="222" font-size="58" text-anchor="middle">🏭</text><text x="790" y="315" class="pf-t">Transformer</text><text x="790" y="342" class="pf-s">11 kV → 415 V</text></g><g class="pf-node" style="--d:4;transform-box:fill-box;transform-origin:center"><circle cx="1020" cy="200" r="70" fill="#13283f" stroke="#22c55e" stroke-width="4"/><text x="1020" y="222" font-size="58" text-anchor="middle">🗄️</text><text x="1020" y="315" class="pf-t">LT panel</text><text x="1020" y="342" class="pf-s">Distribution</text></g><g class="pf-node" style="--d:5;transform-box:fill-box;transform-origin:center"><circle cx="1290" cy="200" r="70" fill="#13283f" stroke="#22c55e" stroke-width="4"/><text x="1290" y="222" font-size="58" text-anchor="middle">⚡</text><text x="1290" y="315" class="pf-t">Chargers</text><text x="1290" y="342" class="pf-s">AC and DC</text></g>
+    </svg>
+  </div>
+  <div class="pf-legend a" style="--d:8"><span><i style="background:#f59e0b"></i>High voltage (11 kV)</span><span><i style="background:#22c55e"></i>Low voltage (415 V) to chargers</span></div>
+</section>
+
+<!-- 11 CLIENTS -->
+<section class="slide light" data-title="Our clients">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">Trusted on the ground</span>
+  <h2 class="a" style="--d:1">Projects we've delivered</h2>
+  <div class="clients">
+    <div class="client feat a" style="--d:2"><div class="mono">MP</div><div><b>Mahadev Power Solutions</b><span>Electrical infrastructure and EV charging projects delivered with ChargeUI.</span><div class="chips"><i>EV charging infrastructure</i><i>HT/LT electrical works</i><i>Supply and erection</i><i>Commissioning</i></div></div></div>
+    <div class="client a" style="--d:3"><span class="edit-note">Add client name</span><div class="mono" style="background:#cbd5e1">?</div><b>Client name</b><span>Project type · City · No. of chargers</span></div><div class="client a" style="--d:4"><span class="edit-note">Add client name</span><div class="mono" style="background:#cbd5e1">?</div><b>Client name</b><span>Project type · City · No. of chargers</span></div><div class="client a" style="--d:5"><span class="edit-note">Add client name</span><div class="mono" style="background:#cbd5e1">?</div><b>Client name</b><span>Project type · City · No. of chargers</span></div>
+  </div>
+</section>
+
+<!-- 12 WHY -->
+<section class="slide" data-title="Why ChargeUI">
+  <img class="brandmark" src="assets/logo.png" alt="">
+  <span class="kicker a">Why societies choose ChargeUI</span>
+  <h2 class="a" style="--d:1">Built for apartments, run for residents.</h2>
+  <ul class="why">
+    <li class="a" style="--d:2"><div class="wi">⚡</div><b>No breaker trips</b><span>Smart load sharing keeps the building within its sanctioned load.</span></li>
+    <li class="a" style="--d:3"><div class="wi">₹</div><b>No billing disputes</b><span>Each resident pays from their own wallet, with GST invoices.</span></li>
+    <li class="a" style="--d:4"><div class="wi">🛡️</div><b>Watched 24×7</b><span>Faults raise alerts and tickets automatically.</span></li>
+    <li class="a" style="--d:5"><div class="wi">🧩</div><b>One partner</b><span>Approvals, works, chargers and software, all handled by us.</span></li>
+    <li class="a" style="--d:6"><div class="wi">📱</div><b>Easy for everyone</b><span>Scan, charge and pay. No cards, cash or paperwork.</span></li>
+    <li class="a" style="--d:7"><div class="wi">🌱</div><b>Greener community</b><span>Track the CO₂ your society avoids every month.</span></li>
+  </ul>
+</section>
+
+<!-- 13 NEXT STEPS -->
+<section class="slide thanks" data-title="Next steps">
+  <span class="kicker a">Next steps</span>
+  <h2 class="a" style="--d:1">Let's get your society charging.</h2>
+  <ol class="next">
+    <li class="a" style="--d:2"><div class="nn">1</div><b>Free site survey</b><span>We check load, space and parking</span></li>
+    <li class="a" style="--d:3"><div class="nn">2</div><b>Proposal</b><span>Charger plan, timeline and cost</span></li>
+    <li class="a" style="--d:4"><div class="nn">3</div><b>Installation</b><span>Approvals, works and chargers</span></li>
+    <li class="a" style="--d:5"><div class="nn">4</div><b>Go live</b><span>Residents start charging</span></li>
+  </ol>
+  <div class="contact a pop" style="--d:7"><div><small>Website</small>www.chargeui.in</div><div><small>Email</small>partners@chargeui.in</div></div>
+  <img class="a fade" style="--d:8; height: 110px; margin-top: 50px" src="assets/logo.png" alt="ChargeUI">
+</section>
+
+</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="hud" id="hud"><button type="button" id="prev" aria-label="Previous slide">‹</button><span id="count">1 / 13</span><button type="button" id="next" aria-label="Next slide">›</button><button type="button" id="fs" aria-label="Full screen">⛶</button><button type="button" id="ov" aria-label="All slides">▦</button></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const deck = $('#deck'), slides = $$('.slide'), N = slides.length;
+  let cur = 0;
+  const hooks = {};
+
+  // ---- scale the 1600x900 canvas to the window
+  function fit() {
+    if (deck.classList.contains('overview')) return;
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    deck.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---- navigation
+  function go(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    const prev = cur; cur = i;
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    if (prev !== i) { const p = slides[prev]; p.classList.remove('active'); void p.offsetWidth; }
+    $('#bar').style.width = ((i + 1) / N) * 100 + '%';
+    $('#count').textContent = `${i + 1} / ${N}`;
+    history.replaceState(null, '', '#' + (i + 1));
+    Object.values(hooks).forEach((h) => h.stop && h.stop());
+    const h = hooks[slides[i].dataset.title]; if (h && h.start) h.start();
+  }
+  const next = () => go(cur + 1), prev = () => go(cur - 1);
+  addEventListener('keydown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('input')) return;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(N - 1);
+    else if (e.key === 'f' || e.key === 'F') toggleFs();
+    else if (e.key === 'o' || e.key === 'O' || e.key === 'Escape') toggleOv(e.key === 'Escape' ? false : undefined);
+  });
+  deck.addEventListener('click', (e) => {
+    if (deck.classList.contains('overview')) { const s = e.target.closest('.slide'); if (s) { toggleOv(false); go(slides.indexOf(s)); } return; }
+    if (e.target.closest('button, input, label, a, .calc, .lm-demo')) return;
+    (e.clientX > innerWidth / 3 ? next : prev)();
+  });
+  let tx = null;
+  addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) (dx < 0 ? next : prev)(); tx = null; });
+  $('#next').onclick = (e) => { e.stopPropagation(); next(); };
+  $('#prev').onclick = (e) => { e.stopPropagation(); prev(); };
+  function toggleFs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  $('#fs').onclick = (e) => { e.stopPropagation(); toggleFs(); };
+  function toggleOv(force) { const on = force ?? !deck.classList.contains('overview'); deck.classList.toggle('overview', on); if (on) deck.style.transform = ''; else fit(); }
+  $('#ov').onclick = (e) => { e.stopPropagation(); toggleOv(); };
+  let idle; const hud = $('#hud'); addEventListener('mousemove', () => { hud.classList.remove('dim'); clearTimeout(idle); idle = setTimeout(() => hud.classList.add('dim'), 2500); });
+
+  // ---- slide 4: load management loop
+  (function () {
+    const box = $('#lm-bays'), demo = $('#lm'), total = $('#lm-total'), fill = $('#lm-fill'), msg = $('#lm-msg');
+    const MAX = 7.4, LIMIT = 22, SCALE = 44.4, names = ['Tower A', 'Tower A', 'Tower B', 'Tower B', 'Tower C', 'Tower C'];
+    const bays = names.map((n, i) => {
+      const b = document.createElement('div'); b.className = 'bay';
+      b.innerHTML = `<span class="tag"></span><div class="bh"><span>Bay ${i + 1}</span><span>${n}</span></div>
+        <svg viewBox="0 0 220 80"><rect x="160" y="2" width="22" height="30" rx="5" class="wc"/><circle cx="171" cy="22" r="3.5" class="wcl"/>
+        <g class="car"><use href="#ev-car" x="10" y="14" width="150" height="66"/></g><path class="plug" d="M171 32 C 172 46, 165 50, 152 54"/></svg>
+        <div class="kw"><span class="v">0.0</span><small>kW</small></div><div class="bb"><i></i></div>`;
+      box.appendChild(b); return b;
+    });
+    const on = Array(N).fill(false); let timers = [], step = 0;
+    const later = (f, ms) => timers.push(setTimeout(f, ms));
+    function paint(kw, over, text) {
+      const t = kw.reduce((a, b) => a + b, 0);
+      total.textContent = t.toFixed(1); fill.style.width = Math.min(100, (t / SCALE) * 100) + '%';
+      demo.classList.toggle('over', over); msg.textContent = text;
+      bays.forEach((b, i) => { $('.v', b).textContent = kw[i].toFixed(1); $('.bb i', b).style.width = (kw[i] / MAX) * 100 + '%'; });
+    }
+    const share = () => { const n = on.filter(Boolean).length; return n ? Math.min(MAX, LIMIT / n) : 0; };
+    const kwNow = () => on.map((x) => (x ? share() : 0));
+    const msgNow = () => { const n = on.filter(Boolean).length; if (!n) return 'All bays free.'; return share() >= MAX ? `${n} car${n > 1 ? 's' : ''} charging at the full 7.4 kW, within the limit.` : `ChargeUI shares 22 kW: ${n} cars at ${share().toFixed(1)} kW each. Nothing trips.`; };
+    function arrive(k) {
+      const before = kwNow(); on[k] = true; bays[k].classList.remove('out'); bays[k].classList.add('on', 'ask'); $('.tag', bays[k]).textContent = 'Needs 7.4 kW';
+      const ask = before.slice(); ask[k] = MAX; const t = ask.reduce((a, b) => a + b, 0);
+      paint(ask, t > LIMIT + .01, t > LIMIT + .01 ? `Bay ${k + 1} asks for 7.4 kW: ${t.toFixed(1)} kW is over the 22 kW limit.` : `Bay ${k + 1} plugs in at full power.`);
+      later(() => { bays[k].classList.remove('ask'); bays.forEach((b, i) => on[i] && b.classList.add('gain')); paint(kwNow(), false, msgNow()); later(() => bays.forEach((b) => b.classList.remove('gain')), 900); }, 1700);
+    }
+    function leave(k) {
+      bays[k].classList.add('done'); $('.tag', bays[k]).textContent = 'Fully charged';
+      later(() => { on[k] = false; bays[k].classList.add('out'); bays[k].classList.remove('done'); later(() => bays[k].classList.remove('on', 'out'), 900); bays.forEach((b, i) => on[i] && b.classList.add('gain')); paint(kwNow(), false, `Bay ${k + 1} leaves. ` + msgNow()); later(() => bays.forEach((b) => b.classList.remove('gain')), 900); }, 1200);
+    }
+    const plan = [['a', 0], ['a', 2], ['a', 4], ['a', 1], ['a', 3], ['a', 5], ['l', 0], ['l', 2], ['a', 0], ['l', 4], ['l', 1], ['a', 2], ['l', 3], ['l', 5], ['l', 0], ['l', 2]];
+    function tick() { const [t, k] = plan[step % plan.length]; step++; (t === 'a' ? arrive : leave)(k); later(tick, 3600); }
+    hooks['Smart load sharing'] = {
+      start() { timers.forEach(clearTimeout); timers = []; on.fill(false); step = 0; bays.forEach((b) => b.className = 'bay'); paint(Array(6).fill(0), false, 'Cars arrive and plug in…'); later(tick, 1200); },
+      stop() { timers.forEach(clearTimeout); timers = []; },
+    };
+  })();
+
+  // ---- slide 5: resident app steps
+  (function () {
+    const scr = $$('#phone .scr'), st = $$('#steps li'); let t, i = 0;
+    const q = $('#qr'); let s = 7, r = ''; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { const f = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12); if (!f && rnd() > .52) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }
+    const fd = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+    q.innerHTML = `<svg viewBox="0 0 21 21" shape-rendering="crispEdges" fill="#0f172a">${r}${fd(0, 0)}${fd(14, 0)}${fd(0, 14)}</svg>`;
+    function show(k) { i = k; scr.forEach((x, j) => x.classList.toggle('on', j === k)); st.forEach((x, j) => x.classList.toggle('on', j === k)); }
+    hooks['How residents charge'] = { start() { clearInterval(t); show(0); t = setInterval(() => show((i + 1) % 5), 3000); }, stop() { clearInterval(t); } };
+    st.forEach((x, j) => x.addEventListener('click', (e) => { e.stopPropagation(); show(j); }));
+    show(0);
+  })();
+
+  // ---- slide 8: carbon calculator
+  (function () {
+    const evs = $('#evs'), km = $('#km'), btns = $$('.sol button'); let solar = 0;
+    const out = { co2: $('#r-co2'), trees: $('#r-trees'), l: $('#r-l') }; const shown = { co2: 0, trees: 0, l: 0 };
+    const fmt = (n, d) => n.toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: d });
+    function tween(k, to, d) { const from = shown[k]; shown[k] = to; const t0 = performance.now(); const f = (now) => { const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3); out[k].textContent = fmt(from + (to - from) * e, d); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    function calc() {
+      $('#v-evs').textContent = evs.value; $('#v-km').textContent = km.value;
+      const kmYr = evs.value * km.value * 365;
+      const petrol = kmYr / 15 * 2.31, ev = solar ? 0 : kmYr / 6.5 * 0.716;
+      const saved = (petrol - ev) / 1000;
+      tween('co2', saved, 1); tween('trees', saved * 1000 / 21, 0); tween('l', kmYr / 15, 0);
+    }
+    evs.oninput = km.oninput = calc;
+    btns.forEach((b) => b.onclick = (e) => { e.stopPropagation(); solar = +b.dataset.solar; btns.forEach((x) => x.classList.toggle('on', x === b)); calc(); });
+    const earth = $('#earth'); let h = '';
+    for (let k = 0; k < 14; k++) h += `<span class="leaf" style="left:${(k * 7.3) % 100}%;animation-delay:${(k * .45).toFixed(2)}s">${k % 3 ? '🍃' : '🌱'}</span>`;
+    for (let k = 0; k < 6; k++) h += `<span class="co2" style="left:${10 + k * 15}%;bottom:${20 + (k % 3) * 30}px;animation-delay:${(k * .8).toFixed(1)}s">CO₂</span>`;
+    earth.innerHTML = h;
+    hooks['Carbon savings'] = { start() { shown.co2 = shown.trees = shown.l = 0; calc(); } };
+    calc();
+  })();
+
+  // ---- slide 9: one-stop stepper
+  (function () {
+    const steps = $$('#os .os-step'), fillEl = $('#os-fill'); let t, i = 0;
+    function show(k) { i = k; steps.forEach((s, j) => { s.classList.toggle('on', j === k); s.classList.toggle('done', j < k); }); fillEl.style.width = (k / (steps.length - 1)) * 100 + '%'; }
+    hooks['One-stop setup'] = { start() { clearInterval(t); show(0); setTimeout(() => { clearInterval(t); t = setInterval(() => show((i + 1) % steps.length), 1600); }, 1400); }, stop() { clearInterval(t); } };
+    steps.forEach((s, j) => s.addEventListener('click', (e) => { e.stopPropagation(); clearInterval(t); show(j); }));
+  })();
+
+  const start = parseInt(location.hash.slice(1), 10);
+  go(start >= 1 && start <= N ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
